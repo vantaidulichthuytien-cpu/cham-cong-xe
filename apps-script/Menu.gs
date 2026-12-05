@@ -56,22 +56,39 @@ function taoQrDecal() {
 
   var doc = DocumentApp.create('QR decal xe – ' + fmt(getNow(), 'yyyy-MM-dd HH:mm'));
   var body = doc.getBody();
-  body.setPageWidth(297.64).setPageHeight(419.53)         // A6 (105 x 148 mm)
-      .setMarginTop(24).setMarginBottom(24).setMarginLeft(24).setMarginRight(24);
+  body.setPageWidth(297.64);     // A6 (105 x 148 mm)
+  body.setPageHeight(419.53);
+  body.setMarginTop(24); body.setMarginBottom(24); body.setMarginLeft(24); body.setMarginRight(24);
+  var CENTER = DocumentApp.HorizontalAlignment.CENTER;
+
+  // Viết từng lệnh riêng (không nối chuỗi) cho chắc chắn với Google Docs
+  function addCentered(text, size, bold, color) {
+    var p = body.appendParagraph(text);
+    p.setAlignment(CENTER);
+    var t = p.editAsText();
+    t.setFontSize(size);
+    t.setBold(bold);
+    if (color) t.setForegroundColor(color);
+    return p;
+  }
 
   xes.forEach(function (x, i) {
     var url = base + '?xe=' + encodeURIComponent(x.MaXe) + '&k=' + makeSignature(x.MaXe, x.PhienBanMa, x.MaBiMat);
-    var title = i === 0 ? body.getParagraphs()[0] : (body.appendPageBreak(), body.appendParagraph(''));
-    title.setText(String(x.BienSo)).setAlignment(DocumentApp.HorizontalAlignment.CENTER)
-         .setFontSize(30).setBold(true);
-    var img = body.appendImage(qrBlob(url));
-    img.setWidth(240).setHeight(240);
-    img.getParent().asParagraph().setAlignment(DocumentApp.HorizontalAlignment.CENTER);
-    body.appendParagraph('Mở Zalo → Quét mã khi lên xe')
-        .setAlignment(DocumentApp.HorizontalAlignment.CENTER).setFontSize(16).setBold(true);
-    body.appendParagraph('Mã xe: ' + x.MaXe + '  •  Bản mã: ' + x.PhienBanMa)
-        .setAlignment(DocumentApp.HorizontalAlignment.CENTER).setFontSize(9).setBold(false).setForegroundColor('#888888');
+    if (i > 0) body.appendPageBreak();
+    addCentered(String(x.BienSo), 30, true);
+    var ip = body.appendParagraph('');
+    ip.setAlignment(CENTER);
+    var img = ip.appendInlineImage(qrBlob(url));
+    img.setWidth(240);
+    img.setHeight(240);
+    addCentered('Mở Zalo → Quét mã khi lên xe', 16, true);
+    addCentered('Mã xe: ' + x.MaXe + '  •  Bản mã: ' + x.PhienBanMa, 9, false, '#888888');
   });
+  // Xoá đoạn trống đầu file do Google tự tạo
+  var first = body.getChild(0);
+  if (first.getType() === DocumentApp.ElementType.PARAGRAPH && first.asParagraph().getText() === '' && body.getNumChildren() > 1) {
+    body.removeChild(first);
+  }
   doc.saveAndClose();
   logNhatKy('TAO_QR', xes.length + ' xe → ' + doc.getUrl());
   ui.alert('Đã tạo file QR (' + xes.length + ' xe, mỗi xe 1 trang A6).\n\nMở link này rồi in:\n' + doc.getUrl());
