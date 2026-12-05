@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chấm công xe</title>
+<style>
+  *{box-sizing:border-box}
+  body{font-family:-apple-system,Roboto,Arial,sans-serif;margin:0;padding:16px;background:#f4f6f8;color:#111;font-size:20px;line-height:1.4}
+  h1{font-size:26px;margin:0 0 12px}
+  .card{background:#fff;border-radius:14px;padding:18px;margin:12px 0;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .big{font-size:34px;font-weight:800;line-height:1.25;word-break:break-word}
+  .mid{font-size:26px;font-weight:700}
+  .ok{border-left:10px solid #1a9c3c;background:#eaf8ee}
+  .info{border-left:10px solid #0b6bcb;background:#eaf2fc}
+  .warn{border-left:10px solid #e6a100;background:#fff8e1}
+  .bad{border-left:10px solid #d62828;background:#fdecec}
+  label{display:block;font-weight:700;margin:14px 0 6px}
+  input[type=text],input[type=tel]{width:100%;padding:16px;font-size:22px;border:2px solid #b8c2cc;border-radius:12px}
+  button,.btn{display:block;width:100%;padding:18px;margin:12px 0;font-size:21px;font-weight:700;border:0;border-radius:12px;background:#0b6bcb;color:#fff;text-align:center}
+  button.sub{background:#fff;color:#0b6bcb;border:2px solid #0b6bcb}
+  button:disabled{opacity:.5}
+  small,.note{color:#555;font-size:16px}
+  .spin{display:inline-block;width:28px;height:28px;border:5px solid #cfd8e3;border-top-color:#0b6bcb;border-radius:50%;animation:s 1s linear infinite;vertical-align:middle;margin-right:10px}
+  @keyframes s{to{transform:rotate(360deg)}}
+  ol{padding-left:22px;margin:8px 0}
+  .hide{display:none}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="config.js"></script>
+<script>
+(function(){
+  var app = document.getElementById('app');
+  var ua = navigator.userAgent || '';
+  var isZalo = /Zalo/i.test(ua), isIOS = /iPhone|iPad|iPod/i.test(ua), isAndroid = /Android/i.test(ua);
+  var params = new URLSearchParams(location.search);
+  var xe = (params.get('xe') || '').trim(), k = (params.get('k') || '').trim();
+  var busy = false;
+  var lastScanId = null;
+
+  // ---------- tiện ích ----------
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function uuid(){
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c){ var r = Math.random()*16|0; return (c==='x'?r:(r&3|8)).toString(16); });
+  }
+  function getCookie(n){ var m = document.cookie.match(new RegExp('(?:^|; )' + n + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : ''; }
+  function setCookie(n, v){ document.cookie = n + '=' + encodeURIComponent(v) + '; max-age=31536000; path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : ''); }
+  function lsGet(n){ try { return localStorage.getItem(n) || ''; } catch(e){ return ''; } }
+  function lsSet(n, v){ try { localStorage.setItem(n, v); } catch(e){} }
+  function lsDel(n){ try { localStorage.removeItem(n); } catch(e){} }
+
+  function getDevice(){ var d = lsGet('ccx_device') || getCookie('ccx_device'); if (d) { lsSet('ccx_device', d); setCookie('ccx_device', d); } return d; }
+  function setDevice(d){ lsSet('ccx_device', d); setCookie('ccx_device', d); }
+  function clearDevice(){ lsDel('ccx_device'); document.cookie = 'ccx_device=; max-age=0; path=/'; }
+  function getClientId(){ var c = lsGet('ccx_client') || getCookie('ccx_client'); if (!c) c = uuid(); lsSet('ccx_client', c); setCookie('ccx_client', c); return c; }
+
+  function show(html){ app.innerHTML = html; window.scrollTo(0, 0); }
+
+  function api(payload){
+    var url = (window.CONFIG || {}).API_URL;
+    if (!url || url.indexOf('http') !== 0) return Promise.reject({ config: true });
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var timer = setTimeout(function(){ if (ctrl) ctrl.abort(); }, 40000);
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), signal: ctrl ? ctrl.signal : undefined })
+      .then(function(r){ clearTimeout(timer); return r.json(); })
+      .catch(function(e){ clearTimeout(timer); throw { network: true, err: e }; });
+  }
+
+  // ---------- các màn hình ----------
+  function openExternalBox(){
+    if (!isZalo) return '';
+    return '<div class="card"><div class="mid">Bị lỗi vị trí trong Zalo?</div>' +
+      '<button class="sub" id="btnExt">Mở bằng ' + (isIOS ? 'Safari' : 'Chrome') + '</button><div id="extHelp"></div></div>';
+  }
+  function bindExternal(){
+    var b = document.getElementById('btnExt'); if (!b) return;
+    b.onclick = function(){
+      var url = location.href, help = document.getElementById('extHelp');
+      var steps = '<ol><li>Bấm nút <b>⋯</b> (3 chấm) góc trên của Zalo</li><li>Chọn <b>"Mở bằng trình duyệt"</b> (hoặc "Mở trong ' + (isIOS ? 'Safari' : 'Chrome') + '")</li></ol>';
+      function done(copied){
+        help.innerHTML = '<div class="note">' + (copied ? '✅ Đã sao chép liên kết. ' : '') + 'Cách mở:</div>' + steps +
+          '<div class="note">Hoặc mở ' + (isIOS ? 'Safari' : 'Chrome') + ', bấm vào thanh địa chỉ, dán liên kết rồi bấm Đi.</div>' +
+          (copied ? '' : '<div class="note" style="word-break:break-all">' + esc(url) + '</div>');
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function(){ done(true); }, function(){ done(false); });
+      else done(false);
+      if (isAndroid) { try { location.href = 'intent://' + location.host + location.pathname + location.search + '#Intent;scheme=https;package=com.android.chrome;end'; } catch(e){} }
+    };
+  }
+
+  function showError(title, msg, retryFn, extra){
+    show('<div class="card bad"><div class="mid">' + esc(title) + '</div><div style="margin-top:8px">' + msg + '</div></div>' +
+      (retryFn ? '<button id="btnRetry">Thử lại</button>' : '') + (extra || '') + openExternalBox());
+    var r = document.getElementById('btnRetry'); if (r) r.onclick = retryFn;
+    bindExternal();
+  }
+
+  function showLoading(text){
+    show('<div class="card"><span class="spin"></span><span class="mid">' + esc(text) + '</span></div>' + openExternalBox());
+    bindExternal();
+  }
+
+  function permissionHelp(){
+    return (isIOS
+      ? '<b>iPhone:</b><ol><li>Vào <b>Cài đặt</b> → <b>Zalo</b> → <b>Vị trí</b></li><li>Chọn <b>"Khi dùng ứng dụng"</b></li><li>Bật <b>"Vị trí chính xác"</b></li><li>Quay lại Zalo, bấm Thử lại</li></ol>'
+      : isAndroid
+      ? '<b>Android:</b><ol><li>Vào <b>Cài đặt</b> → <b>Ứng dụng</b> → <b>Zalo</b> → <b>Quyền</b> → <b>Vị trí</b></li><li>Chọn <b>"Cho phép"</b> (bật "Dùng vị trí chính xác")</li><li>Quay lại Zalo, bấm Thử lại</li></ol>'
+      : 'Hãy cho phép trình duyệt truy cập vị trí rồi bấm Thử lại.') +
+      '<div class="note">Hoặc bấm "Mở bằng ' + (isIOS ? 'Safari' : 'Chrome') + '" bên dưới.</div>';
+  }
+
+  // ---------- đăng ký ----------
+  function showRegister(msg){
+    show('<h1>🚌 Đăng ký lần đầu</h1><div class="card">' +
+      '<div>Nhập <b>Mã nhân viên</b> và <b>Số điện thoại</b> mà công ty đã đăng ký với nhà xe. Chỉ cần làm 1 lần trên điện thoại này.</div>' +
+      (msg ? '<div class="card bad" style="margin:12px 0 0"><b>' + esc(msg) + '</b></div>' : '') +
+      '<label for="maNV">Mã nhân viên</label><input type="text" id="maNV" autocomplete="off" autocapitalize="characters">' +
+      '<label for="phone">Số điện thoại</label><input type="tel" id="phone" autocomplete="tel" inputmode="tel">' +
+      '<button id="btnReg">Đăng ký</button></div>' + openExternalBox());
+    bindExternal();
+    document.getElementById('btnReg').onclick = function(){
+      var maNV = document.getElementById('maNV').value.trim(), phone = document.getElementById('phone').value.trim();
+      if (!maNV || !phone) { showRegister('Vui lòng nhập đủ Mã nhân viên và số điện thoại.'); return; }
+      showLoading('Đang đăng ký...');
+      api({ action: 'register', clientId: getClientId(), maNV: maNV, phone: phone }).then(function(r){
+        if (r.ok) { setDevice(r.deviceId); startScan(); }
+        else showRegister(r.message || 'Không đăng ký được.');
+      }, networkFail(function(){ showRegister(); }));
+    };
+  }
+
+  function networkFail(retry){
+    return function(e){
+      if (e && e.config) { showError('Chưa cài đặt xong', 'Trang web chưa được nối với Google Sheet. Vui lòng báo nhà xe.'); return; }
+      showError('Không kết nối được mạng', 'Hãy kiểm tra sóng điện thoại / Wi-Fi rồi bấm Thử lại.', retry);
+    };
+  }
+
+  // ---------- quét ----------
+  function startScan(){
+    if (!xe || !k) { showError('Mã QR không hợp lệ', 'Hãy quét lại mã QR dán trên xe.'); return; }
+    if (!getDevice()) { showRegister(); return; }
+    showLoading('Đang lấy vị trí...');
+    if (!navigator.geolocation) { showError('Không dùng được định vị', 'Ứng dụng này không hỗ trợ định vị. Hãy mở bằng ' + (isIOS ? 'Safari' : 'Chrome') + '.', startScan); return; }
+    navigator.geolocation.getCurrentPosition(function(p){
+      sendScan(p);
+    }, function(e){
+      if (e.code === 1) showError('Chưa cho phép vị trí', permissionHelp(), startScan);
+      else if (e.code === 2) showError('Chưa xác định được vị trí', 'Hãy bật GPS, ra chỗ thoáng rồi bấm Thử lại.', startScan);
+      else if (e.code === 3) showError('Lấy vị trí quá lâu', 'Hãy bấm Thử lại. Nếu vẫn lỗi, bật GPS và ra chỗ thoáng hơn.', startScan);
+      else showError('Lỗi định vị', 'Vui lòng thử lại.', startScan);
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+  }
+
+  function sendScan(p){
+    showLoading('Đang chấm công...');
+    var c = p.coords;
+    api({ action: 'scan', xe: xe, k: k, deviceId: getDevice(), lat: c.latitude, lng: c.longitude,
+          accuracy: c.accuracy, speed: c.speed, posTimestamp: p.timestamp, userAgent: ua })
+    .then(function(r){
+      if (r.ok) showResult(r, false);
+      else if (r.code === 'DA_CHAM') showResult(r, true);
+      else if (r.code === 'CHUA_DANG_KY') { clearDevice(); showRegister(); }
+      else showError(r.code === 'NGOAI_GIO' ? 'Ngoài giờ chuyến xe' : 'Chưa chấm công được', esc(r.message || 'Có lỗi xảy ra.'),
+                     (r.code === 'QR_SAI' || r.code === 'NGOAI_GIO') ? null : startScan);
+    }, networkFail(startScan));
+  }
+
+  function showResult(r, already){
+    lastScanId = r.scanId || null;
+    var line = esc(r.hoTen) + ' – Xe ' + esc(r.bienSo) + ' – Ca ' + esc((r.ca || '').toLowerCase()) + ' – ' + esc(r.gio);
+    show((already
+        ? '<div class="card info"><div class="big">ℹ️ ' + line + '</div><div class="mid" style="margin-top:10px">Bạn đã chấm công rồi.</div></div>'
+        : '<div class="card ok"><div class="big">✅ ' + line + '</div></div>') +
+      (r.canSelfie && !already ? selfieBox() : ''));
+    if (r.canSelfie && !already) bindSelfie();
+  }
+
+  // ---------- selfie ----------
+  function selfieBox(){
+    return '<div class="card warn" id="selfieBox"><div class="mid">📷 Vui lòng chụp 1 ảnh trong xe</div>' +
+      '<div class="note">Chụp ảnh bên trong xe (không cần thấy mặt rõ). Ảnh chỉ để nhà xe đối chiếu.</div>' +
+      '<label class="btn" for="selfie" id="selfieBtn">Chụp ảnh</label>' +
+      '<input type="file" id="selfie" accept="image/*" capture="user" class="hide"><div id="selfieMsg"></div></div>';
+  }
+  function bindSelfie(){
+    var inp = document.getElementById('selfie');
+    inp.onchange = function(){
+      if (!inp.files || !inp.files[0]) return;
+      var msg = document.getElementById('selfieMsg');
+      msg.innerHTML = '<div class="card"><span class="spin"></span>Đang gửi ảnh...</div>';
+      compress(inp.files[0]).then(function(b64){
+        return api({ action: 'selfie', deviceId: getDevice(), scanId: lastScanId, image: b64 });
+      }).then(function(r){
+        if (r.ok) document.getElementById('selfieBox').innerHTML = '<div class="mid">✅ Đã gửi ảnh. Cảm ơn bạn!</div>';
+        else msg.innerHTML = '<div class="card bad">' + esc(r.message || 'Không gửi được ảnh.') + '</div>';
+      }).catch(function(){
+        msg.innerHTML = '<div class="card bad">Không gửi được ảnh. Hãy kiểm tra mạng rồi bấm "Chụp ảnh" lại.</div>';
+      });
+    };
+  }
+  // nén ảnh ≤ 300KB bằng canvas
+  function compress(file){
+    return new Promise(function(resolve, reject){
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function(){
+        var max = 900, w = img.width, h = img.height, s = Math.min(1, max / Math.max(w, h));
+        var cv = document.createElement('canvas'); cv.width = Math.round(w * s); cv.height = Math.round(h * s);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        URL.revokeObjectURL(url);
+        var q = 0.8, data = cv.toDataURL('image/jpeg', q);
+        while (data.length * 0.75 > 300 * 1024 && q > 0.3) { q -= 0.1; data = cv.toDataURL('image/jpeg', q); }
+        while (data.length * 0.75 > 300 * 1024 && cv.width > 300) { // vẫn lớn thì thu nhỏ thêm
+          var c2 = document.createElement('canvas'); c2.width = Math.round(cv.width * 0.8); c2.height = Math.round(cv.height * 0.8);
+          c2.getContext('2d').drawImage(cv, 0, 0, c2.width, c2.height); cv = c2; data = cv.toDataURL('image/jpeg', 0.6);
+        }
+        resolve(data.split(',')[1]);
+      };
+      img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error('img')); };
+      img.src = url;
+    });
+  }
+
+  // ---------- chạy ----------
+  if (location.protocol !== 'https:' && location.hostname !== 'localhost') {
+    showError('Cần địa chỉ https', 'Trang này phải mở bằng địa chỉ bắt đầu bằng https:// mới lấy được vị trí.');
+  } else {
+    startScan();
+  }
+})();
+</script>
+</body>
+</html>
