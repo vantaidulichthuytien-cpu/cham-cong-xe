@@ -186,7 +186,6 @@ function setupBaoCaoSheets(ss) {
   bc.getRange('M4').setFormula('=IFERROR(QUERY(ChamCong!A:U,"select H, sum(U) ' + where +
     ' group by H order by H label H \'Công ty\', sum(U) \'Tổng lượt\'",1),"Chưa có dữ liệu")');
 
-  bc.getRange('A:A').setColumnWidth(1, 120);
   [120, 180, 150, 90, 30, 30, 90, 110, 80, 90, 30, 30, 200, 110].forEach(function (w, i) { bc.setColumnWidth(i + 1, w); });
   bc.getRange(1, 1, 1, 2).setVerticalAlignment('middle');
 }
