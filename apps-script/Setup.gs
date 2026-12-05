@@ -7,6 +7,10 @@ function setupSheet() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   PropertiesService.getScriptProperties().setProperty('SS_ID', ss.getId());
 
+  // Công thức tab NghiVan/BaoCaoThang viết theo cú pháp Mỹ; vùng Việt Nam (dấu phẩy thập phân)
+  // làm hỏng {a, b} và đối số → #ERROR "Lỗi phân tích cú pháp". Đặt vùng en_US để công thức chạy.
+  ss.setSpreadsheetLocale('en_US');
+
   createCoreSheets(ss, '');
   formatSheets(ss);
   seedSampleData(ss);
@@ -28,7 +32,7 @@ function setupSheet() {
 function createCoreSheets(ss, prefix) {
   Object.keys(HEADERS).forEach(function (name) {
     var sh = ss.getSheetByName(prefix + name) || ss.insertSheet(prefix + name);
-    var h = HEADERS[name];
+    var h = HEADERS_VI[name];
     sh.getRange(1, 1, 1, h.length).setValues([h]);
     // Các cột này luôn là CHỮ, để Google không tự đổi "05:30" thành giờ, "0912..." thành số
     (TEXT_COLUMNS[name] || []).forEach(function (c) {
@@ -77,7 +81,7 @@ function formatSheets(ss) {
 
   // ChamCong
   var cc = ss.getSheetByName('ChamCong');
-  cc.getRange(2, 1, 20000, 1).setNumberFormat('yyyy-mm-dd hh:mm:ss');
+  cc.getRange(2, 1, 20000, 1).setNumberFormat('dd/mm/yyyy hh:mm:ss');
   cc.getRange(2, 2, 20000, 1).setNumberFormat('@'); // Ngay là text yyyy-MM-dd
   rule = SpreadsheetApp.newDataValidation().requireValueInList(['Chấp nhận', 'Từ chối'], true).setAllowInvalid(false).build();
   cc.getRange(2, 17, 20000, 1).setDataValidation(rule);
@@ -145,7 +149,7 @@ function setupBaoCaoSheets(ss) {
 
   // ----- NghiVan -----
   var nvn = ss.getSheetByName('NghiVan') || ss.insertSheet('NghiVan');
-  var heads = HEADERS.ChamCong.concat(['DongTrongChamCong']);
+  var heads = HEADERS_VI.ChamCong.concat([NGHIVAN_EXTRA_VI]);
   nvn.getRange(1, 1, 1, heads.length).setValues([heads])
     .setFontWeight('bold').setBackground('#7f6000').setFontColor('#ffffff');
   nvn.setFrozenRows(1);
@@ -153,7 +157,7 @@ function setupBaoCaoSheets(ss) {
     '=IFERROR(FILTER({ChamCong!A2:U, ROW(ChamCong!A2:A)},' +
     '((ChamCong!N2:N="NGHI VAN")+(ChamCong!N2:N="CHO KIEM TRA"))*(ChamCong!Q2:Q="")),"")');
   ensureRows(nvn, 2001);
-  nvn.getRange(2, 1, 2000, 1).setNumberFormat('yyyy-mm-dd hh:mm:ss');
+  nvn.getRange(2, 1, 2000, 1).setNumberFormat('dd/mm/yyyy hh:mm:ss');
   nvn.getRange(2, 2, 2000, 1).setNumberFormat('@');
   [150, 100, 80, 100, 80, 90, 160, 150, 100, 100, 90, 70, 90, 120, 360, 260, 110, 260, 90, 90, 80, 120]
     .forEach(function (w, i) { nvn.setColumnWidth(i + 1, w); });
@@ -186,6 +190,33 @@ function setupBaoCaoSheets(ss) {
   bc.getRange('M4').setFormula('=IFERROR(QUERY(ChamCong!A:U,"select H, sum(U) ' + where +
     ' group by H order by H label H \'Công ty\', sum(U) \'Tổng lượt\'",1),"Chưa có dữ liệu")');
 
+  // QUERY trả cột Ngày dạng ngày thật → cần định dạng, nếu không sẽ hiện số (vd 46361)
+  bc.getRange('H5:H2000').setNumberFormat('dd/mm/yyyy');
+
   [120, 180, 150, 90, 30, 30, 90, 110, 80, 90, 30, 30, 200, 110].forEach(function (w, i) { bc.setColumnWidth(i + 1, w); });
   bc.getRange(1, 1, 1, 2).setVerticalAlignment('middle');
+}
+
+
+/**
+ * Sửa nhanh định dạng cho Sheet ĐÃ có dữ liệu (không xoá gì): múi giờ Việt Nam,
+ * ngày giờ dạng dd/mm/yyyy. Cột "Ngay" trong ChamCong giữ nguyên yyyy-MM-dd vì là khoá để báo cáo lọc theo tháng.
+ */
+function suaDinhDangVietNam() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  ss.setSpreadsheetLocale('en_US');          // để công thức chạy (xem setupSheet)
+  ss.setSpreadsheetTimeZone(TZ);             // giờ Việt Nam
+  var cc = ss.getSheetByName('ChamCong');
+  var nvn = ss.getSheetByName('NghiVan');
+  var bc = ss.getSheetByName('BaoCaoThang');
+  if (cc) cc.getRange(2, 1, Math.max(cc.getMaxRows() - 1, 1), 1).setNumberFormat('dd/mm/yyyy hh:mm:ss');
+  if (nvn) nvn.getRange(2, 1, Math.max(nvn.getMaxRows() - 1, 1), 1).setNumberFormat('dd/mm/yyyy hh:mm:ss');
+  if (bc) bc.getRange('H5:H2000').setNumberFormat('dd/mm/yyyy');
+  // Tiêu đề cột tiếng Việt có dấu (không ảnh hưởng hoạt động vì code đọc theo vị trí cột)
+  Object.keys(HEADERS_VI).forEach(function (t) {
+    var sh = ss.getSheetByName(t);
+    if (sh) sh.getRange(1, 1, 1, HEADERS_VI[t].length).setValues([HEADERS_VI[t]]);
+  });
+  if (nvn) nvn.getRange(1, 1, 1, HEADERS_VI.ChamCong.length + 1).setValues([HEADERS_VI.ChamCong.concat([NGHIVAN_EXTRA_VI])]);
+  try { SpreadsheetApp.getUi().alert('Đã đặt múi giờ ' + TZ + ', định dạng ngày giờ dd/mm/yyyy và tiêu đề cột tiếng Việt.'); } catch (e) {}
 }

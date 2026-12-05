@@ -21,7 +21,7 @@ function kiemTraHeThong() {
     var sh = ss.getSheetByName(t);
     if (!sh) return;
     var h = sh.getRange(1, 1, 1, HEADERS[t].length).getValues()[0].map(String);
-    HEADERS[t].forEach(function (x, i) { if (h[i] !== x) err('Tab ' + t + ' cột ' + (i + 1) + ' phải là "' + x + '" nhưng đang là "' + h[i] + '"'); });
+    HEADERS[t].forEach(function (x, i) { if (h[i] !== x && h[i] !== HEADERS_VI[t][i]) err('Tab ' + t + ' cột ' + (i + 1) + ' phải là "' + HEADERS_VI[t][i] + '" nhưng đang là "' + h[i] + '"'); });
   });
   if (out.loi.length) return out;
 

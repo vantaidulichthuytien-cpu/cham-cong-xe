@@ -26,15 +26,17 @@ function xuatBaoCaoThang() {
   // Tab 2: chi tiết các lượt hợp lệ trong tháng
   var t2 = out.insertSheet('ChiTietLuot');
   var heads = HEADERS.ChamCong.filter(function (h) { return h !== 'CanSelfie'; });
+  var headsVi = HEADERS.ChamCong.map(function (h, i) { return [h, HEADERS_VI.ChamCong[i]]; })
+    .filter(function (p) { return p[0] !== 'CanSelfie'; }).map(function (p) { return p[1]; });
   var rows = readTable('ChamCong').filter(function (x) {
     return toDayString(x.Ngay).indexOf(month) === 0;
   }).map(function (x) {
     return heads.map(function (h) {
       var v = x[h];
-      return h === 'ThoiGian' && v instanceof Date ? fmt(v, 'yyyy-MM-dd HH:mm:ss') : v;
+      return h === 'ThoiGian' && v instanceof Date ? fmt(v, 'dd/MM/yyyy HH:mm:ss') : v;
     });
   });
-  t2.getRange(1, 1, 1, heads.length).setValues([heads]).setFontWeight('bold');
+  t2.getRange(1, 1, 1, heads.length).setValues([headsVi]).setFontWeight('bold');
   if (rows.length) t2.getRange(2, 1, rows.length, heads.length).setValues(rows);
   t2.setFrozenRows(1);
 

@@ -15,6 +15,8 @@ function doPost(e) {
       case 'me':       res = handleMe(req); break;
       case 'scan':     res = handleScan(req); break;
       case 'selfie':   res = handleSelfie(req); break;
+      case 'admin_login': res = handleAdminLogin(req); break;
+      case 'admin_data':  res = handleAdminData(req); break;
       default:         res = fail('ACTION_SAI', 'Yêu cầu không hợp lệ.');
     }
   } catch (err) {

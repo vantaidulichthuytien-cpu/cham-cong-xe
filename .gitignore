@@ -1,1 +1,5 @@
 .clasp.json
+.vercel
+.env*
+.vercel
+node_modules

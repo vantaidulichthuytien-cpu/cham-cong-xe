@@ -25,6 +25,24 @@ var HEADERS = {
   NhatKy: ['ThoiGian', 'HanhDong', 'ChiTiet']
 };
 
+
+/**
+ * Tiêu đề hiển thị (tiếng Việt có dấu) cho dòng 1 mỗi tab. Code đọc cột theo VỊ TRÍ,
+ * nên đổi chữ ở đây không ảnh hưởng hoạt động. Đừng đổi thứ tự cột.
+ */
+var HEADERS_VI = {
+  NhanVien: ['Mã NV', 'Họ tên', 'Số điện thoại', 'Công ty', 'Bộ phận', 'Mã máy (tự điền)', 'Ngày đăng ký',
+             'Cho phép đăng ký lại', 'Điểm đón (vĩ độ,kinh độ)', 'Bán kính điểm đón (m)', 'Trạng thái'],
+  Xe: ['Mã xe', 'Biển số', 'Mã bí mật (QR)', 'Phiên bản mã'],
+  LichChuyen: ['Mã xe', 'Tuyến', 'Ca', 'Giờ bắt đầu', 'Giờ kết thúc', 'Các ngày chạy'],
+  ChamCong: ['Thời gian quét', 'Ngày', 'Mã xe', 'Biển số', 'Ca', 'Mã NV', 'Họ tên', 'Công ty', 'Vĩ độ', 'Kinh độ',
+             'Sai số GPS (m)', 'Tốc độ', 'Số người ngồi gần', 'Trạng thái', 'Lý do', 'Ảnh selfie', 'Admin duyệt',
+             'Xem trên bản đồ', 'Tuổi vị trí (giây)', 'Yêu cầu selfie', 'Tính công (1 = có)'],
+  CauHinh: ['Tên cài đặt', 'Giá trị', 'Giải thích'],
+  NhatKy: ['Thời gian', 'Hành động', 'Chi tiết']
+};
+var NGHIVAN_EXTRA_VI = 'Dòng trong tab ChamCong';
+
 var DEFAULT_CONFIG = {
   BanKinhHangXom: 300,
   SoPhutHangXom: 3,
@@ -256,6 +274,10 @@ function setupSheet() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   PropertiesService.getScriptProperties().setProperty('SS_ID', ss.getId());
 
+  // Công thức tab NghiVan/BaoCaoThang viết theo cú pháp Mỹ; vùng Việt Nam (dấu phẩy thập phân)
+  // làm hỏng {a, b} và đối số → #ERROR "Lỗi phân tích cú pháp". Đặt vùng en_US để công thức chạy.
+  ss.setSpreadsheetLocale('en_US');
+
   createCoreSheets(ss, '');
   formatSheets(ss);
   seedSampleData(ss);
@@ -277,7 +299,7 @@ function setupSheet() {
 function createCoreSheets(ss, prefix) {
   Object.keys(HEADERS).forEach(function (name) {
     var sh = ss.getSheetByName(prefix + name) || ss.insertSheet(prefix + name);
-    var h = HEADERS[name];
+    var h = HEADERS_VI[name];
     sh.getRange(1, 1, 1, h.length).setValues([h]);
     // Các cột này luôn là CHỮ, để Google không tự đổi "05:30" thành giờ, "0912..." thành số
     (TEXT_COLUMNS[name] || []).forEach(function (c) {
@@ -326,7 +348,7 @@ function formatSheets(ss) {
 
   // ChamCong
   var cc = ss.getSheetByName('ChamCong');
-  cc.getRange(2, 1, 20000, 1).setNumberFormat('yyyy-mm-dd hh:mm:ss');
+  cc.getRange(2, 1, 20000, 1).setNumberFormat('dd/mm/yyyy hh:mm:ss');
   cc.getRange(2, 2, 20000, 1).setNumberFormat('@'); // Ngay là text yyyy-MM-dd
   rule = SpreadsheetApp.newDataValidation().requireValueInList(['Chấp nhận', 'Từ chối'], true).setAllowInvalid(false).build();
   cc.getRange(2, 17, 20000, 1).setDataValidation(rule);
@@ -394,7 +416,7 @@ function setupBaoCaoSheets(ss) {
 
   // ----- NghiVan -----
   var nvn = ss.getSheetByName('NghiVan') || ss.insertSheet('NghiVan');
-  var heads = HEADERS.ChamCong.concat(['DongTrongChamCong']);
+  var heads = HEADERS_VI.ChamCong.concat([NGHIVAN_EXTRA_VI]);
   nvn.getRange(1, 1, 1, heads.length).setValues([heads])
     .setFontWeight('bold').setBackground('#7f6000').setFontColor('#ffffff');
   nvn.setFrozenRows(1);
@@ -402,7 +424,7 @@ function setupBaoCaoSheets(ss) {
     '=IFERROR(FILTER({ChamCong!A2:U, ROW(ChamCong!A2:A)},' +
     '((ChamCong!N2:N="NGHI VAN")+(ChamCong!N2:N="CHO KIEM TRA"))*(ChamCong!Q2:Q="")),"")');
   ensureRows(nvn, 2001);
-  nvn.getRange(2, 1, 2000, 1).setNumberFormat('yyyy-mm-dd hh:mm:ss');
+  nvn.getRange(2, 1, 2000, 1).setNumberFormat('dd/mm/yyyy hh:mm:ss');
   nvn.getRange(2, 2, 2000, 1).setNumberFormat('@');
   [150, 100, 80, 100, 80, 90, 160, 150, 100, 100, 90, 70, 90, 120, 360, 260, 110, 260, 90, 90, 80, 120]
     .forEach(function (w, i) { nvn.setColumnWidth(i + 1, w); });
@@ -435,8 +457,35 @@ function setupBaoCaoSheets(ss) {
   bc.getRange('M4').setFormula('=IFERROR(QUERY(ChamCong!A:U,"select H, sum(U) ' + where +
     ' group by H order by H label H \'Công ty\', sum(U) \'Tổng lượt\'",1),"Chưa có dữ liệu")');
 
+  // QUERY trả cột Ngày dạng ngày thật → cần định dạng, nếu không sẽ hiện số (vd 46361)
+  bc.getRange('H5:H2000').setNumberFormat('dd/mm/yyyy');
+
   [120, 180, 150, 90, 30, 30, 90, 110, 80, 90, 30, 30, 200, 110].forEach(function (w, i) { bc.setColumnWidth(i + 1, w); });
   bc.getRange(1, 1, 1, 2).setVerticalAlignment('middle');
+}
+
+
+/**
+ * Sửa nhanh định dạng cho Sheet ĐÃ có dữ liệu (không xoá gì): múi giờ Việt Nam,
+ * ngày giờ dạng dd/mm/yyyy. Cột "Ngay" trong ChamCong giữ nguyên yyyy-MM-dd vì là khoá để báo cáo lọc theo tháng.
+ */
+function suaDinhDangVietNam() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  ss.setSpreadsheetLocale('en_US');          // để công thức chạy (xem setupSheet)
+  ss.setSpreadsheetTimeZone(TZ);             // giờ Việt Nam
+  var cc = ss.getSheetByName('ChamCong');
+  var nvn = ss.getSheetByName('NghiVan');
+  var bc = ss.getSheetByName('BaoCaoThang');
+  if (cc) cc.getRange(2, 1, Math.max(cc.getMaxRows() - 1, 1), 1).setNumberFormat('dd/mm/yyyy hh:mm:ss');
+  if (nvn) nvn.getRange(2, 1, Math.max(nvn.getMaxRows() - 1, 1), 1).setNumberFormat('dd/mm/yyyy hh:mm:ss');
+  if (bc) bc.getRange('H5:H2000').setNumberFormat('dd/mm/yyyy');
+  // Tiêu đề cột tiếng Việt có dấu (không ảnh hưởng hoạt động vì code đọc theo vị trí cột)
+  Object.keys(HEADERS_VI).forEach(function (t) {
+    var sh = ss.getSheetByName(t);
+    if (sh) sh.getRange(1, 1, 1, HEADERS_VI[t].length).setValues([HEADERS_VI[t]]);
+  });
+  if (nvn) nvn.getRange(1, 1, 1, HEADERS_VI.ChamCong.length + 1).setValues([HEADERS_VI.ChamCong.concat([NGHIVAN_EXTRA_VI])]);
+  try { SpreadsheetApp.getUi().alert('Đã đặt múi giờ ' + TZ + ', định dạng ngày giờ dd/mm/yyyy và tiêu đề cột tiếng Việt.'); } catch (e) {}
 }
 
 
@@ -448,10 +497,12 @@ function setupBaoCaoSheets(ss) {
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('🚌 Chấm công xe')
     .addItem('Cài đặt lần đầu', 'setupSheet')
+    .addItem('Sửa định dạng ngày giờ VN', 'suaDinhDangVietNam')
     .addSeparator()
     .addItem('Tạo QR in decal', 'taoQrDecal')
     .addItem('Đổi mã xe', 'doiMaXe')
     .addSeparator()
+    .addItem('Đặt mật khẩu admin (xem web)', 'datMatKhauAdmin')
     .addItem('Kiểm tra hệ thống', 'hienKiemTraHeThong')
     .addItem('Kiểm tra lại hôm nay', 'kiemTraLaiHomNay')
     .addItem('Xuất báo cáo tháng', 'xuatBaoCaoThang')
@@ -584,6 +635,8 @@ function doPost(e) {
       case 'me':       res = handleMe(req); break;
       case 'scan':     res = handleScan(req); break;
       case 'selfie':   res = handleSelfie(req); break;
+      case 'admin_login': res = handleAdminLogin(req); break;
+      case 'admin_data':  res = handleAdminData(req); break;
       default:         res = fail('ACTION_SAI', 'Yêu cầu không hợp lệ.');
     }
   } catch (err) {
@@ -1037,15 +1090,17 @@ function xuatBaoCaoThang() {
   // Tab 2: chi tiết các lượt hợp lệ trong tháng
   var t2 = out.insertSheet('ChiTietLuot');
   var heads = HEADERS.ChamCong.filter(function (h) { return h !== 'CanSelfie'; });
+  var headsVi = HEADERS.ChamCong.map(function (h, i) { return [h, HEADERS_VI.ChamCong[i]]; })
+    .filter(function (p) { return p[0] !== 'CanSelfie'; }).map(function (p) { return p[1]; });
   var rows = readTable('ChamCong').filter(function (x) {
     return toDayString(x.Ngay).indexOf(month) === 0;
   }).map(function (x) {
     return heads.map(function (h) {
       var v = x[h];
-      return h === 'ThoiGian' && v instanceof Date ? fmt(v, 'yyyy-MM-dd HH:mm:ss') : v;
+      return h === 'ThoiGian' && v instanceof Date ? fmt(v, 'dd/MM/yyyy HH:mm:ss') : v;
     });
   });
-  t2.getRange(1, 1, 1, heads.length).setValues([heads]).setFontWeight('bold');
+  t2.getRange(1, 1, 1, heads.length).setValues([headsVi]).setFontWeight('bold');
   if (rows.length) t2.getRange(2, 1, rows.length, heads.length).setValues(rows);
   t2.setFrozenRows(1);
 
@@ -1078,7 +1133,7 @@ function kiemTraHeThong() {
     var sh = ss.getSheetByName(t);
     if (!sh) return;
     var h = sh.getRange(1, 1, 1, HEADERS[t].length).getValues()[0].map(String);
-    HEADERS[t].forEach(function (x, i) { if (h[i] !== x) err('Tab ' + t + ' cột ' + (i + 1) + ' phải là "' + x + '" nhưng đang là "' + h[i] + '"'); });
+    HEADERS[t].forEach(function (x, i) { if (h[i] !== x && h[i] !== HEADERS_VI[t][i]) err('Tab ' + t + ' cột ' + (i + 1) + ' phải là "' + HEADERS_VI[t][i] + '" nhưng đang là "' + h[i] + '"'); });
   });
   if (out.loi.length) return out;
 
@@ -3490,6 +3545,87 @@ function qrBlob(text) {
   var dataUrl = qr.createDataURL(8, 16); // mỗi ô 8px, viền trắng 16px
   var b64 = dataUrl.split(',')[1];
   return Utilities.newBlob(Utilities.base64Decode(b64), 'image/gif', 'qr.gif');
+}
+
+
+// ################ Admin.gs ################
+/**
+ * Admin.gs – trang quản trị xem chấm công trên web (admin.html).
+ * Chỉ ĐỌC dữ liệu. Bảo vệ bằng mật khẩu admin (lưu dạng băm trong Script Properties,
+ * KHÔNG nằm trong Sheet hay trong code). Đặt mật khẩu bằng menu "Đặt mật khẩu admin (xem web)".
+ */
+
+var ADMIN_TOKEN_SECONDS = 6 * 3600; // phiên đăng nhập tối đa của Cache là 6 giờ
+
+function adminHash(salt, pass) {
+  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + '|' + pass, Utilities.Charset.UTF_8);
+  return bytes.map(function (b) { return ('0' + (b & 0xff).toString(16)).slice(-2); }).join('');
+}
+
+/** Menu: đặt / đổi mật khẩu admin. */
+function datMatKhauAdmin() {
+  var ui = SpreadsheetApp.getUi();
+  var r = ui.prompt('Đặt mật khẩu admin', 'Nhập mật khẩu mới (ít nhất 8 ký tự). Dùng để đăng nhập trang xem chấm công trên web:', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return;
+  var pass = String(r.getResponseText() || '');
+  if (pass.length < 8) { ui.alert('Mật khẩu phải có ít nhất 8 ký tự.'); return; }
+  var props = PropertiesService.getScriptProperties();
+  var salt = Utilities.getUuid();
+  props.setProperty('ADMIN_SALT', salt);
+  props.setProperty('ADMIN_HASH', adminHash(salt, pass));
+  CacheService.getScriptCache().remove('rl_admin');
+  logNhatKy('ADMIN_DAT_MAT_KHAU', 'Đã đặt/đổi mật khẩu admin');
+  var base = String(readConfig(true).UrlTrangWeb || '');
+  ui.alert('Đã đặt mật khẩu admin.\n\nTrang xem chấm công: ' + base + 'admin\n\n(Các phiên đăng nhập cũ vẫn còn hiệu lực tối đa 6 giờ.)');
+}
+
+function handleAdminLogin(req) {
+  var props = PropertiesService.getScriptProperties();
+  var hash = props.getProperty('ADMIN_HASH'), salt = props.getProperty('ADMIN_SALT');
+  if (!hash || !salt) {
+    return fail('CHUA_DAT_MAT_KHAU', 'Chưa đặt mật khẩu admin. Trong Google Sheet chọn menu "Chấm công xe → Đặt mật khẩu admin (xem web)".');
+  }
+  if (rateCount('rl_admin') >= 8) {
+    return fail('QUA_NHIEU_LAN', 'Nhập sai quá nhiều lần. Vui lòng thử lại sau 1 giờ.');
+  }
+  if (adminHash(salt, String(req.password || '')) !== hash) {
+    rateAdd('rl_admin');
+    logNhatKy('ADMIN_SAI_MAT_KHAU', 'Đăng nhập trang quản trị sai mật khẩu');
+    return fail('SAI_MAT_KHAU', 'Mật khẩu không đúng.');
+  }
+  var token = Utilities.getUuid() + Utilities.getUuid().replace(/-/g, '');
+  CacheService.getScriptCache().put('adm_' + token, '1', ADMIN_TOKEN_SECONDS);
+  logNhatKy('ADMIN_DANG_NHAP', 'Đăng nhập trang quản trị');
+  return { ok: true, token: token };
+}
+
+function adminTokenOk(token) {
+  token = String(token || '');
+  if (token.length < 40) return false;
+  return CacheService.getScriptCache().get('adm_' + token) === '1';
+}
+
+/** Trả các lượt chấm công của một tháng (yyyy-MM) cho trang quản trị. */
+function handleAdminData(req) {
+  if (!adminTokenOk(req.token)) return fail('HET_PHIEN', 'Phiên đăng nhập đã hết. Vui lòng đăng nhập lại.');
+  var month = String(req.month || fmt(getNow(), 'yyyy-MM'));
+  if (!/^\d{4}-\d{2}$/.test(month)) return fail('THANG_SAI', 'Tháng không đúng dạng yyyy-MM.');
+
+  var rows = readTable('ChamCong').filter(function (r) { return toDayString(r.Ngay).indexOf(month) === 0; });
+  var out = rows.map(function (r) {
+    return {
+      row: r._row,
+      thoiGian: r.ThoiGian instanceof Date ? fmt(r.ThoiGian, 'yyyy-MM-dd HH:mm:ss') : String(r.ThoiGian),
+      ngay: toDayString(r.Ngay),
+      maXe: r.MaXe, bienSo: r.BienSo, ca: r.Ca,
+      maNV: r.MaNV, hoTen: r.HoTen, congTy: r.CongTy,
+      trangThai: r.TrangThai, lyDo: r.LyDo,
+      anh: String(r.AnhSelfie || ''), admin: String(r.AdminDuyet || ''),
+      mapUrl: String(r.LinkMaps || ''), tinhCong: Number(r.TinhCong) === 1 ? 1 : 0,
+      hangXom: Number(r.SoHangXom) || 0
+    };
+  });
+  return { ok: true, month: month, rows: out, capNhat: fmt(getNow(), 'dd/MM/yyyy HH:mm:ss') };
 }
 
 

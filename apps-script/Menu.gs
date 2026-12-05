@@ -5,10 +5,12 @@
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('🚌 Chấm công xe')
     .addItem('Cài đặt lần đầu', 'setupSheet')
+    .addItem('Sửa định dạng ngày giờ VN', 'suaDinhDangVietNam')
     .addSeparator()
     .addItem('Tạo QR in decal', 'taoQrDecal')
     .addItem('Đổi mã xe', 'doiMaXe')
     .addSeparator()
+    .addItem('Đặt mật khẩu admin (xem web)', 'datMatKhauAdmin')
     .addItem('Kiểm tra hệ thống', 'hienKiemTraHeThong')
     .addItem('Kiểm tra lại hôm nay', 'kiemTraLaiHomNay')
     .addItem('Xuất báo cáo tháng', 'xuatBaoCaoThang')

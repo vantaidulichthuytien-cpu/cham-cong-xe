@@ -21,6 +21,24 @@ var HEADERS = {
   NhatKy: ['ThoiGian', 'HanhDong', 'ChiTiet']
 };
 
+
+/**
+ * Tiêu đề hiển thị (tiếng Việt có dấu) cho dòng 1 mỗi tab. Code đọc cột theo VỊ TRÍ,
+ * nên đổi chữ ở đây không ảnh hưởng hoạt động. Đừng đổi thứ tự cột.
+ */
+var HEADERS_VI = {
+  NhanVien: ['Mã NV', 'Họ tên', 'Số điện thoại', 'Công ty', 'Bộ phận', 'Mã máy (tự điền)', 'Ngày đăng ký',
+             'Cho phép đăng ký lại', 'Điểm đón (vĩ độ,kinh độ)', 'Bán kính điểm đón (m)', 'Trạng thái'],
+  Xe: ['Mã xe', 'Biển số', 'Mã bí mật (QR)', 'Phiên bản mã'],
+  LichChuyen: ['Mã xe', 'Tuyến', 'Ca', 'Giờ bắt đầu', 'Giờ kết thúc', 'Các ngày chạy'],
+  ChamCong: ['Thời gian quét', 'Ngày', 'Mã xe', 'Biển số', 'Ca', 'Mã NV', 'Họ tên', 'Công ty', 'Vĩ độ', 'Kinh độ',
+             'Sai số GPS (m)', 'Tốc độ', 'Số người ngồi gần', 'Trạng thái', 'Lý do', 'Ảnh selfie', 'Admin duyệt',
+             'Xem trên bản đồ', 'Tuổi vị trí (giây)', 'Yêu cầu selfie', 'Tính công (1 = có)'],
+  CauHinh: ['Tên cài đặt', 'Giá trị', 'Giải thích'],
+  NhatKy: ['Thời gian', 'Hành động', 'Chi tiết']
+};
+var NGHIVAN_EXTRA_VI = 'Dòng trong tab ChamCong';
+
 var DEFAULT_CONFIG = {
   BanKinhHangXom: 300,
   SoPhutHangXom: 3,
