@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f3bb8">
+<title>Hướng dẫn chấm công đi xe · Zeder</title>
+<style>
+  :root{--blue:#1f3bb8;--blue2:#2d4fd6;--ink:#23272e;--mut:#667085;--line:#dde3f0;--bg:#f4f6fb;--ok:#15805f;--okbg:#d6f2e7;--warn:#8a5a00;--warnbg:#fff3d6;--bad:#c2433b;--badbg:#fbe1de}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.55 -apple-system,"Be Vietnam Pro",Roboto,"Segoe UI",Arial,sans-serif}
+  .wrap{max-width:720px;margin:0 auto;padding:18px 16px 60px}
+  header{background:#fff;border-radius:16px;padding:18px 18px 20px;border:1px solid var(--line);margin-bottom:16px}
+  header img{height:40px;width:auto;display:block;margin-bottom:12px}
+  h1{font-size:27px;line-height:1.2;margin:0 0 6px;color:var(--blue)}
+  header p{margin:0;color:var(--mut);font-size:16px}
+  .tl{background:var(--blue);color:#fff;border-radius:16px;padding:18px;margin-bottom:16px;font-size:21px;font-weight:700;line-height:1.35}
+  .tl small{display:block;font-weight:500;font-size:16px;opacity:.85;margin-top:4px}
+  h2{font-size:22px;margin:26px 0 10px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin:10px 0}
+  .step{display:flex;gap:14px;align-items:flex-start;margin:0 0 14px}.step:last-child{margin:0}
+  .n{flex:none;width:34px;height:34px;border-radius:50%;background:var(--blue);color:#fff;font-weight:800;display:grid;place-items:center;margin-top:2px}
+  .step b{display:block}
+  .ex{display:inline-block;background:#eaefff;color:var(--blue);border-radius:8px;padding:0 8px;font-weight:700}
+  .note{border-radius:12px;padding:12px 14px;margin:10px 0;font-size:17px}
+  .note.ok{background:var(--okbg);color:#0d5b43}.note.warn{background:var(--warnbg);color:var(--warn)}.note.bad{background:var(--badbg);color:#8a2a24}
+  table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:16.5px}
+  td,th{padding:11px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+  th{background:#eaefff;color:var(--blue);font-size:14px;text-transform:uppercase;letter-spacing:.04em}
+  tr:last-child td{border-bottom:0}
+  td:first-child{font-weight:700;width:42%}
+  ul{margin:6px 0;padding-left:22px}li{margin:3px 0}
+  .tools{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+  .tools button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 16px;font:inherit;font-size:16px;font-weight:600;color:var(--blue);cursor:pointer}
+  .foot{margin-top:26px;color:var(--mut);font-size:15px;text-align:center}
+  @media print{body{background:#fff;font-size:14px}.tools{display:none}.card,header,.tl,table{break-inside:avoid}.wrap{padding:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="/logos/zeder.png" alt="Zeder">
+    <h1>Hướng dẫn chấm công đi xe</h1>
+    <p>Dành cho nhân viên đi xe đưa đón của Công ty Zeder Việt Nam</p>
+  </header>
+
+  <div class="tools"><button type="button" id="cp">Sao chép link để gửi</button><button type="button" onclick="window.print()">In hướng dẫn</button></div>
+
+  <div class="tl">Lên xe → quét mã QR dán trên xe → thấy dấu ✅ là xong.<small>Mỗi ca chỉ quét 1 lần. Lần đầu có thêm bước đăng ký.</small></div>
+
+  <h2>1. Lần đầu tiên (chỉ làm 1 lần)</h2>
+  <div class="card">
+    <div class="step"><span class="n">1</span><div><b>Quét mã QR dán trên xe</b>Dùng camera điện thoại hoặc quét trong Zalo. Trang chấm công sẽ mở ra.</div></div>
+    <div class="step"><span class="n">2</span><div><b>Cho phép vị trí</b>Khi điện thoại hỏi, bấm <span class="ex">Cho phép</span>. Hệ thống cần biết bạn đang ở trên xe.</div></div>
+    <div class="step"><span class="n">3</span><div><b>Nhập Mã nhân viên và số điện thoại của bạn</b>Ví dụ mã nhân viên: <span class="ex">01508</span>. Nhập đúng số điện thoại bạn đang dùng, rồi bấm <span class="ex">Đăng ký</span>.</div></div>
+    <div class="step"><span class="n">4</span><div><b>Xong</b>Điện thoại sẽ nhớ bạn. Những lần sau không phải nhập lại, chỉ cần quét mã QR.</div></div>
+  </div>
+  <div class="note warn"><b>Lưu ý:</b> mỗi mã nhân viên chỉ đăng ký được trên <b>1 điện thoại</b>. Đăng ký đúng mã của chính bạn, không đăng ký giúp người khác.</div>
+
+  <h2>2. Mỗi ngày</h2>
+  <div class="card">
+    <div class="step"><span class="n">1</span><div><b>Lên xe, ngồi vào chỗ</b>Chỉ quét khi bạn đã ở trên xe.</div></div>
+    <div class="step"><span class="n">2</span><div><b>Quét mã QR dán trên xe</b>Đợi vài giây để điện thoại lấy vị trí.</div></div>
+    <div class="step"><span class="n">3</span><div><b>Thấy dấu ✅ cùng tên bạn, biển số xe và giờ</b>Vậy là đã chấm công xong. Không cần làm gì thêm.</div></div>
+  </div>
+  <ul>
+    <li><b>Ca sáng</b> quét 1 lần khi lên xe. <b>Ca chiều</b> quét 1 lần khi lên xe về.</li>
+    <li>Chỉ quét được trong giờ chuyến xe chạy. Quét ngoài giờ sẽ báo "Ngoài giờ chuyến xe".</li>
+    <li>Quét rồi, quét lại sẽ báo "Bạn đã chấm công rồi", không sao cả.</li>
+    <li>Phải <b>bật định vị (GPS)</b> trên điện thoại.</li>
+  </ul>
+
+  <h2>3. Thỉnh thoảng có chụp ảnh</h2>
+  <div class="card">
+    <p style="margin:0 0 8px">Thỉnh thoảng (khoảng 1 lần trong 10 lần quét) sau khi quét, điện thoại sẽ <b>tự chụp 1 tấm ảnh</b>.</p>
+    <div class="step"><span class="n">1</span><div>Màn hình hiện dòng "Nhìn vào màn hình, tự chụp sau 2 giây".</div></div>
+    <div class="step"><span class="n">2</span><div>Bạn nhìn vào màn hình, <b>không phải bấm gì</b>. Máy tự chụp và tự gửi.</div></div>
+    <div class="step"><span class="n">3</span><div>Thấy "✅ Đã gửi ảnh" là xong.</div></div>
+  </div>
+  <ul>
+    <li>Lần đầu, điện thoại hỏi quyền dùng camera: bấm <span class="ex">Cho phép</span>.</li>
+    <li>Ảnh chỉ để nhà xe đối chiếu. Nhân viên khác không xem được ảnh của bạn.</li>
+    <li>Nếu máy không tự chụp được, sẽ có nút <b>Chụp ảnh</b>. Bấm vào rồi chụp một tấm trong xe.</li>
+    <li>Nếu được yêu cầu chụp mà không chụp, lượt chấm công đó sẽ phải chờ quản lý xác nhận mới được tính.</li>
+  </ul>
+
+  <h2>4. Hôm nay đi xe khác</h2>
+  <div class="note ok">Bạn cứ <b>quét mã QR của xe bạn đang ngồi</b>. Hệ thống tự ghi công đúng xe đó. Mỗi ca chỉ chấm công trên 1 xe.</div>
+  <div class="note warn">Nếu lỡ quét nhầm xe, hãy báo quản lý để được xử lý.</div>
+
+  <h2>5. Những điều không được làm</h2>
+  <div class="note bad">
+    <ul style="margin:0">
+      <li>Không nhờ người khác quét hộ, cũng không quét hộ người khác.</li>
+      <li>Không quét khi chưa lên xe.</li>
+    </ul>
+    Hệ thống kiểm tra vị trí và giờ quét. Lượt quét bất thường sẽ bị đánh dấu và có thể không được tính công.
+  </div>
+
+  <h2>6. Gặp lỗi thì làm gì</h2>
+  <table>
+    <tr><th>Thông báo</th><th>Cách xử lý</th></tr>
+    <tr><td>Chưa cho phép vị trí</td><td>Vào Cài đặt điện thoại, cho phép Zalo (hoặc trình duyệt) dùng Vị trí, chọn "Vị trí chính xác". Quay lại bấm Thử lại.</td></tr>
+    <tr><td>Chưa xác định được vị trí</td><td>Bật GPS, đứng gần cửa sổ xe rồi bấm Thử lại.</td></tr>
+    <tr><td>Lỗi vị trí trong Zalo</td><td>Bấm nút "Mở bằng Chrome" (Android) hoặc "Mở bằng Safari" (iPhone) hiện trên màn hình.</td></tr>
+    <tr><td>Ngoài giờ chuyến xe</td><td>Chưa đến hoặc đã quá giờ chuyến. Quét lại khi xe sắp chạy. Nếu đúng giờ mà vẫn báo, báo quản lý.</td></tr>
+    <tr><td>Bạn đã chấm công rồi</td><td>Không cần làm gì, bạn đã được ghi nhận.</td></tr>
+    <tr><td>Mã QR không hợp lệ</td><td>Quét lại đúng mã QR dán trên xe. Không quét ảnh chụp lại của mã.</td></tr>
+    <tr><td>Máy này chưa đăng ký</td><td>Nhập Mã nhân viên và số điện thoại để đăng ký (xem phần 1).</td></tr>
+    <tr><td>Mã nhân viên đã đăng ký trên điện thoại khác</td><td>Báo quản lý để được cho đăng ký lại.</td></tr>
+    <tr><td>Số điện thoại này đã dùng cho mã khác</td><td>Mỗi số điện thoại chỉ dùng cho 1 mã nhân viên. Báo quản lý.</td></tr>
+    <tr><td>Không kết nối được mạng</td><td>Kiểm tra 4G/Wi-Fi rồi bấm Thử lại.</td></tr>
+  </table>
+
+  <h2>7. Đổi điện thoại mới</h2>
+  <div class="card">Báo quản lý để mở lại quyền đăng ký. Sau đó bạn mở trang chấm công trên máy mới, nhập lại Mã nhân viên và số điện thoại như lần đầu.</div>
+
+  <p class="foot">Cần hỗ trợ, hãy liên hệ quản lý xe của bạn.</p>
+</div>
+<script>
+  document.getElementById('cp').onclick = function(){
+    var b = this, url = location.href;
+    function ok(){ b.textContent = 'Đã sao chép link'; setTimeout(function(){ b.textContent = 'Sao chép link để gửi'; }, 2500); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, function(){ prompt('Sao chép link này:', url); });
+    else prompt('Sao chép link này:', url);
+  };
+</script>
+</body>
+</html>
