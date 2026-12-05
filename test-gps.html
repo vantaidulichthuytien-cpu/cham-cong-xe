@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thử định vị GPS</title>
+<style>
+  body{font-family:-apple-system,Roboto,Arial,sans-serif;margin:0;padding:16px;background:#f4f6f8;color:#111;font-size:18px}
+  h1{font-size:24px;margin:0 0 12px}
+  button{display:block;width:100%;padding:18px;margin:10px 0;font-size:20px;font-weight:bold;border:0;border-radius:12px;background:#0b6bcb;color:#fff}
+  button.sub{background:#fff;color:#0b6bcb;border:2px solid #0b6bcb}
+  .box{background:#fff;border-radius:12px;padding:14px;margin:12px 0;word-break:break-word}
+  .ok{border-left:8px solid #1a9c3c}
+  .bad{border-left:8px solid #d62828}
+  .row{margin:6px 0}
+  .k{color:#666;font-size:15px}
+  .v{font-weight:bold}
+  small{color:#555}
+  pre{white-space:pre-wrap;margin:0;font-size:15px}
+</style>
+</head>
+<body>
+<h1>📍 Thử định vị GPS</h1>
+<div class="box" id="env"></div>
+
+<button id="btn">Lấy vị trí</button>
+<button class="sub" id="btnOpen">Mở bằng Chrome/Safari</button>
+
+<div id="out"></div>
+
+<script>
+var $ = function(id){return document.getElementById(id)};
+var ua = navigator.userAgent;
+var isZalo = /Zalo/i.test(ua);
+var isIOS = /iPhone|iPad|iPod/i.test(ua);
+var isAndroid = /Android/i.test(ua);
+
+$('env').innerHTML =
+  '<div class="row"><span class="k">Đang mở trong:</span> <span class="v">' + (isZalo ? 'Zalo' : 'Trình duyệt khác') + '</span></div>' +
+  '<div class="row"><span class="k">Máy:</span> <span class="v">' + (isIOS ? 'iPhone/iPad' : isAndroid ? 'Android' : 'Khác') + '</span></div>' +
+  '<div class="row"><span class="k">HTTPS:</span> <span class="v">' + (location.protocol === 'https:' ? 'Có ✅' : 'KHÔNG ❌ (định vị sẽ không chạy)') + '</span></div>';
+
+function guide(){
+  if (isIOS) return 'iPhone: vào Cài đặt → Zalo → Vị trí → chọn "Khi dùng ứng dụng" và bật "Vị trí chính xác". Ngoài ra kiểm tra Cài đặt → Quyền riêng tư & Bảo mật → Dịch vụ định vị đang BẬT.';
+  if (isAndroid) return 'Android: vào Cài đặt → Ứng dụng → Zalo → Quyền → Vị trí → chọn "Cho phép" (bật "Dùng vị trí chính xác"). Kiểm tra thêm: đã bật Vị trí (GPS) trên thanh thông báo.';
+  return 'Hãy cho phép trình duyệt truy cập vị trí và bật GPS trên điện thoại.';
+}
+
+function show(html, good){
+  $('out').innerHTML = '<div class="box ' + (good ? 'ok' : 'bad') + '">' + html + '</div>';
+}
+function esc(s){return String(s).replace(/[&<>"]/g, function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function row(k,v){return '<div class="row"><div class="k">' + k + '</div><div class="v">' + esc(v) + '</div></div>'}
+
+$('btn').onclick = function(){
+  if (!navigator.geolocation){
+    show('<b>❌ Máy/ứng dụng này không hỗ trợ định vị.</b><br>Hãy bấm "Mở bằng Chrome/Safari".', false);
+    return;
+  }
+  show('⏳ Đang lấy vị trí... (tối đa 15 giây). Nếu máy hỏi quyền vị trí, hãy bấm "Cho phép".', true);
+  var started = Date.now();
+  navigator.geolocation.getCurrentPosition(function(p){
+    var c = p.coords;
+    var ageSec = Math.round((Date.now() - p.timestamp) / 1000);
+    var acc = Math.round(c.accuracy);
+    var accNote = acc === 0 ? '⚠️ Bằng 0 là bất thường' : acc <= 50 ? 'Rất tốt' : acc <= 200 ? 'Chấp nhận được' : '⚠️ Kém (trên 200 m)';
+    show(
+      '<b>✅ Lấy được vị trí</b>' +
+      row('Vĩ độ (lat)', c.latitude) +
+      row('Kinh độ (lng)', c.longitude) +
+      row('Độ chính xác (accuracy)', acc + ' m – ' + accNote) +
+      row('Tốc độ (speed)', c.speed == null ? 'không có' : c.speed + ' m/s') +
+      row('Thời điểm của vị trí', new Date(p.timestamp).toLocaleString('vi-VN') + ' (cách đây ' + ageSec + ' giây)') +
+      row('Mất bao lâu để lấy', Math.round((Date.now() - started) / 100) / 10 + ' giây') +
+      row('userAgent', ua) +
+      '<div class="row"><a href="https://www.google.com/maps?q=' + c.latitude + ',' + c.longitude + '" target="_blank">Xem trên Google Maps</a></div>' +
+      '<small>Hãy chụp màn hình trang này gửi cho người phụ trách.</small>',
+      true);
+  }, function(e){
+    var msg;
+    if (e.code === 1) msg = '<b>❌ Chưa được cấp quyền vị trí.</b><br>' + esc(guide());
+    else if (e.code === 2) msg = '<b>❌ Không xác định được vị trí.</b><br>Hãy ra chỗ thoáng, bật GPS rồi bấm "Lấy vị trí" lại.';
+    else if (e.code === 3) msg = '<b>❌ Quá thời gian (15 giây).</b><br>Hãy bấm "Lấy vị trí" thử lại, hoặc ra chỗ thoáng hơn.';
+    else msg = '<b>❌ Lỗi không rõ.</b>';
+    show(msg + row('Mã lỗi', e.code + ' – ' + (e.message || '')) + row('userAgent', ua) +
+      (isZalo ? '<div class="row"><small>Bạn đang mở trong Zalo. Nếu vẫn lỗi, bấm nút "Mở bằng Chrome/Safari" ở trên.</small></div>' : ''), false);
+  }, {enableHighAccuracy:true, timeout:15000, maximumAge:0});
+};
+
+$('btnOpen').onclick = function(){
+  var url = location.href;
+  var done = function(){
+    show('<b>Đã sao chép liên kết.</b><br>' +
+      (isIOS ? 'Mở <b>Safari</b>, bấm vào thanh địa chỉ, dán liên kết rồi bấm Đi.' :
+       'Mở <b>Chrome</b>, bấm vào thanh địa chỉ, dán liên kết rồi bấm Đi.') +
+      '<br><br>Hoặc bấm nút <b>⋯</b> (3 chấm) ở góc Zalo → chọn <b>"Mở bằng trình duyệt"</b>.' +
+      '<div class="row"><small>' + esc(url) + '</small></div>', true);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(url).then(done, function(){ fallback(url); });
+  } else fallback(url);
+  function fallback(u){
+    show('<b>Hãy tự sao chép liên kết dưới đây</b> (nhấn giữ → Sao chép), rồi dán vào Chrome/Safari:' +
+      '<div class="row"><pre>' + esc(u) + '</pre></div>' +
+      'Hoặc bấm nút <b>⋯</b> ở góc Zalo → <b>"Mở bằng trình duyệt"</b>.', true);
+  }
+};
+</script>
+</body>
+</html>
