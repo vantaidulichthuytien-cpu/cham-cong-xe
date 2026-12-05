@@ -112,6 +112,9 @@ export function evaluateTripRows(rows, ctx) {
       if (o.key === r.key) return;
       if (Math.abs(o.time - r.time) <= windowMs && haversine(r.lat, r.lng, o.lat, o.lng) <= cfg.BanKinhHangXom) neighbors++;
     });
+    // Một điện thoại quét cho nhiều người: hai lượt của hai mã NV khác nhau cách nhau ≤ 2 phút, cùng độ chính xác, cách nhau ≤ 5 m
+    const twin = active.find(o => o.key !== r.key && o.maNV !== r.maNV && r.acc > 0 && Math.abs(o.acc - r.acc) < 0.01 && Math.abs(o.time - r.time) <= 120000 && haversine(r.lat, r.lng, o.lat, o.lng) <= 5);
+    if (twin) { suspicious = true; reasons.push(`Trùng vị trí và độ chính xác với ${twin.maNV} (nghi một điện thoại quét cho nhiều người)`); }
     const enough = neighbors >= cfg.SoHangXomToiThieu;
     if (!enough) {
       const txt = `${neighbors} người quét gần trong ±${cfg.SoPhutHangXom} phút (cần ${cfg.SoHangXomToiThieu})`;

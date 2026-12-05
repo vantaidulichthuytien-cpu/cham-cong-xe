@@ -23,11 +23,21 @@ async function handleRegister(req) {
     return fail('QUA_NHIEU_LAN', 'Bạn nhập sai quá nhiều lần. Vui lòng thử lại sau 1 giờ hoặc liên hệ nhà xe.');
   }
   const { data: list } = await sb.from('nhan_vien').select('*').eq('ma_nv', maNV);
-  const emp = (list || []).find(e => normalizePhone(e.so_dien_thoai) === phone);
-  if (!emp) {
+  // Mã NV là khóa. Lần đầu chưa có số điện thoại thì lưu luôn số vừa nhập; đã có số thì số nhập phải trùng.
+  const emp = (list || [])[0];
+  const stored = emp ? normalizePhone(emp.so_dien_thoai) : '';
+  if (!emp || (stored && stored !== phone)) {
     await rateAdd(kClient); await rateAdd(kNV);
     await logNhatKy('DANG_KY_SAI', `${maNV} client=${clientId.slice(0, 8)}`);
     return fail('SAI_THONG_TIN', 'Mã NV hoặc số điện thoại không đúng.');
+  }
+  if (!stored) {
+    if (!/^0\d{9,10}$/.test(phone)) return fail('SDT_SAI', 'Số điện thoại chưa đúng. Vui lòng nhập 10 số, ví dụ 0912345678.');
+    const { data: dupPhone } = await sb.from('nhan_vien').select('ma_nv').eq('so_dien_thoai', phone).neq('ma_nv', maNV).limit(1);
+    if (dupPhone && dupPhone.length) {
+      await logNhatKy('DANG_KY_SDT_TRUNG', `${maNV} dùng số đã có ở ${dupPhone[0].ma_nv}`);
+      return fail('SDT_TRUNG', 'Số điện thoại này đã được dùng cho một mã nhân viên khác. Vui lòng liên hệ nhà xe.');
+    }
   }
   if (String(emp.trang_thai).trim() === 'Nghỉ') return fail('NGHI_VIEC', 'Nhân viên này đang ở trạng thái nghỉ. Vui lòng liên hệ nhà xe.');
   const hasDevice = String(emp.device_id || '').trim() !== '';
@@ -37,11 +47,11 @@ async function handleRegister(req) {
   }
   const deviceId = crypto.randomUUID();
   // Cập nhật có điều kiện để 2 máy không đăng ký cùng lúc
-  let q = sb.from('nhan_vien').update({ device_id: deviceId, ngay_dang_ky: new Date().toISOString(), cho_phep_dang_ky_lai: false }).eq('ma_nv', emp.ma_nv);
+  let q = sb.from('nhan_vien').update({ device_id: deviceId, ngay_dang_ky: new Date().toISOString(), cho_phep_dang_ky_lai: false, ...(stored ? {} : { so_dien_thoai: phone }) }).eq('ma_nv', emp.ma_nv);
   q = hasDevice ? q.eq('device_id', emp.device_id) : q.is('device_id', null);
   const { data: upd } = await q.select('ma_nv');
   if (!upd || !upd.length) return fail('LOI_HE_THONG', 'Hệ thống đang bận. Vui lòng thử lại.');
-  await logNhatKy('DANG_KY', emp.ma_nv + (hasDevice ? ' (đăng ký lại theo cho phép của admin)' : ''));
+  await logNhatKy('DANG_KY', emp.ma_nv + (stored ? '' : ' (lưu số điện thoại lần đầu)') + (hasDevice ? ' (đăng ký lại theo cho phép của admin)' : ''));
   return { ok: true, deviceId, hoTen: emp.ho_ten, maNV: emp.ma_nv };
 }
 
@@ -208,17 +218,19 @@ async function handleAdminData(req) {
     const { data: signed } = await sb.storage.from('anh-selfie').createSignedUrls(paths, 3600);
     (signed || []).forEach(x => { if (x.signedUrl) urls[x.path] = x.signedUrl; });
   }
-  const { data: emps } = await sb.from('nhan_vien').select('ma_nv,ho_ten,cong_ty,trang_thai,so_dien_thoai,bo_phan,diem_don,ngay_dang_ky,device_id,cho_phep_dang_ky_lai').order('ma_nv');
-  const { data: dsXe } = await sb.from('xe').select('ma_xe,bien_so').order('ma_xe');
+  const { data: emps } = await sb.from('nhan_vien').select('ma_nv,ho_ten,cong_ty,trang_thai,so_dien_thoai,bo_phan,diem_don,ngay_dang_ky,device_id,cho_phep_dang_ky_lai,xe_mac_dinh,diem_don_ten,gio_don,chuc_nang').order('ma_nv');
+  const { data: dsXe } = await sb.from('xe').select('ma_xe,bien_so,sdt_tai_xe').order('ma_xe');
+  const { data: diemDon } = await sb.from('xe_diem_don').select('id,ma_xe,thu_tu,ten,quan,gio_don').order('gio_don').order('thu_tu');
   const { data: lich } = await sb.from('lich_chuyen').select('id,ma_xe,tuyen,ca,gio_bat_dau,gio_ket_thuc,cac_ngay').order('ma_xe').order('gio_bat_dau');
   const { data: cts } = await sb.from('cong_ty').select('*').order('ten');
   return {
     ok: true, from, to, capNhat: vn(new Date()).full, user: userView(a.user),
     congTy: (cts || []).map(c => ({ ten: c.ten, tenNgan: c.ten_ngan, diaChi: c.dia_chi, quyMo: c.quy_mo, loaiHinh: c.loai_hinh, website: c.website, logo: c.logo_url })),
     nhanVien: (emps || []).filter(e => String(e.trang_thai).trim() !== 'Nghỉ').map(e => ({ maNV: e.ma_nv, hoTen: e.ho_ten, congTy: e.cong_ty })),
-    danhSachXe: (dsXe || []).map(x => ({ maXe: x.ma_xe, bienSo: x.bien_so, lich: (lich || []).filter(l => l.ma_xe === x.ma_xe).map(l => ({ id: l.id, tuyen: l.tuyen, ca: l.ca, batDau: l.gio_bat_dau, ketThuc: l.gio_ket_thuc, ngay: l.cac_ngay })) })),
-    danhSachNhanVien: (emps || []).map(e => ({ maNV: e.ma_nv, hoTen: e.ho_ten, congTy: e.cong_ty, boPhan: e.bo_phan, trangThai: e.trang_thai, daDangKy: !!e.device_id, choDangKyLai: !!e.cho_phep_dang_ky_lai,
-      sdt: hideSensitive ? '' : e.so_dien_thoai, diemDon: hideSensitive ? '' : e.diem_don })),
+    danhSachXe: (dsXe || []).map(x => ({ maXe: x.ma_xe, bienSo: x.bien_so, sdtTaiXe: hideSensitive ? '' : (x.sdt_tai_xe || ''),
+      diemDon: (diemDon || []).filter(d => d.ma_xe === x.ma_xe).map(d => ({ id: d.id, ten: d.ten, quan: d.quan, gio: d.gio_don, soNguoi: (emps || []).filter(e => e.xe_mac_dinh === x.ma_xe && String(e.trang_thai).trim() !== 'Nghỉ' && String(e.diem_don_ten || '').startsWith(d.ten)).length })), lich: (lich || []).filter(l => l.ma_xe === x.ma_xe).map(l => ({ id: l.id, tuyen: l.tuyen, ca: l.ca, batDau: l.gio_bat_dau, ketThuc: l.gio_ket_thuc, ngay: l.cac_ngay })) })),
+    danhSachNhanVien: (emps || []).map(e => ({ maNV: e.ma_nv, hoTen: e.ho_ten, congTy: e.cong_ty, boPhan: e.bo_phan, trangThai: e.trang_thai, daDangKy: !!e.device_id, choDangKyLai: !!e.cho_phep_dang_ky_lai, xeMacDinh: e.xe_mac_dinh || '', gioDon: e.gio_don || '', chucNang: e.chuc_nang || '',
+      sdt: hideSensitive ? '' : e.so_dien_thoai, diemDon: hideSensitive ? '' : (e.diem_don_ten || '') })),
     rows: rows.map(r => ({
       row: r.id, thoiGian: vn(new Date(r.thoi_gian)).full, ngay: r.ngay, maXe: r.ma_xe, bienSo: r.bien_so, ca: r.ca,
       maNV: r.ma_nv, hoTen: r.ho_ten, congTy: r.cong_ty, trangThai: r.trang_thai, lyDo: r.ly_do,
@@ -325,7 +337,13 @@ async function handleNvSave(req) {
   if (req.sdt != null) f.so_dien_thoai = normalizePhone(req.sdt);
   if (req.congTy != null) f.cong_ty = txt(req.congTy, 120);
   if (req.boPhan != null) f.bo_phan = txt(req.boPhan, 80);
-  if (req.diemDon != null) f.diem_don = txt(req.diemDon, 160);
+  if (req.diemDon != null) f.diem_don_ten = txt(req.diemDon, 160);
+  if (req.gioDon != null) f.gio_don = txt(req.gioDon, 5);
+  if (req.xeMacDinh != null) {
+    const mx = normId(req.xeMacDinh);
+    if (mx) { const { data: okx } = await sb.from('xe').select('ma_xe').eq('ma_xe', mx).maybeSingle(); if (!okx) return fail('XE_SAI', 'Xe này không có trong danh sách xe.'); }
+    f.xe_mac_dinh = mx;
+  }
   if (trangThai !== undefined) f.trang_thai = trangThai;
   if (req.choDangKyLai != null) f.cho_phep_dang_ky_lai = !!req.choDangKyLai;
   if (req.tao) {
@@ -339,7 +357,7 @@ async function handleNvSave(req) {
   }
   if (!cur) return fail('KHONG_THAY', 'Không tìm thấy nhân viên.');
   if (f.ho_ten === '') return fail('THIEU_TEN', 'Họ tên không được để trống.');
-  if (f.so_dien_thoai !== undefined && !/^0\d{9,10}$/.test(f.so_dien_thoai)) return fail('SDT_SAI', 'Số điện thoại chưa đúng (10–11 số).');
+  if (f.so_dien_thoai && !/^0\d{9,10}$/.test(f.so_dien_thoai)) return fail('SDT_SAI', 'Số điện thoại chưa đúng (10–11 số).');
   if (Object.keys(f).length) await sb.from('nhan_vien').update(f).eq('ma_nv', maNV);
   await logNhatKy('NV_SUA', `${a.user.ten_dang_nhap} sửa ${maNV}: ${Object.keys(f).join(', ')}`);
   return { ok: true };
@@ -390,7 +408,33 @@ async function handleLichXoa(req) {
   return { ok: true };
 }
 
+async function handleDiemDonSave(req) {
+  const a = await auth(req, ['chu']); if (!a.ok) return a;
+  const maXe = normId(req.maXe), ten = txt(req.ten, 120), quan = txt(req.quan, 60), gio = txt(req.gio, 5);
+  const { data: xe } = await sb.from('xe').select('ma_xe').eq('ma_xe', maXe).maybeSingle();
+  if (!xe) return fail('KHONG_THAY', 'Không tìm thấy xe.');
+  if (!ten) return fail('THIEU_TEN', 'Vui lòng nhập tên điểm đón.');
+  if (gio && !/^([01]?\d|2[0-3]):[0-5]\d$/.test(gio)) return fail('GIO_SAI', 'Giờ đón không đúng (ví dụ 06:10).');
+  if (req.id) {
+    const { error } = await sb.from('xe_diem_don').update({ ten, quan, gio_don: gio }).eq('id', Number(req.id)).eq('ma_xe', maXe);
+    if (error) return fail('LOI_HE_THONG', 'Không lưu được.');
+  } else {
+    const { data: last } = await sb.from('xe_diem_don').select('thu_tu').eq('ma_xe', maXe).order('thu_tu', { ascending: false }).limit(1);
+    const { error } = await sb.from('xe_diem_don').insert({ ma_xe: maXe, thu_tu: ((last && last[0] && last[0].thu_tu) || 0) + 1, ten, quan, gio_don: gio });
+    if (error) return fail('LOI_HE_THONG', 'Không lưu được.');
+  }
+  await logNhatKy('DIEM_DON_LUU', `${a.user.ten_dang_nhap}: ${maXe} ${gio} ${ten}`);
+  return { ok: true };
+}
+async function handleDiemDonXoa(req) {
+  const a = await auth(req, ['chu']); if (!a.ok) return a;
+  await sb.from('xe_diem_don').delete().eq('id', Number(req.id));
+  await logNhatKy('DIEM_DON_XOA', `${a.user.ten_dang_nhap} xóa điểm đón #${Number(req.id)}`);
+  return { ok: true };
+}
+
 const ACTIONS = {
+  diemdon_save: handleDiemDonSave, diemdon_xoa: handleDiemDonXoa,
   nv_save: handleNvSave, xe_save: handleXeSave, lich_save: handleLichSave, lich_xoa: handleLichXoa,
   register: handleRegister, me: handleMe, scan: handleScan, selfie: handleSelfie,
   admin_login: handleAdminLogin, admin_data: handleAdminData, admin_duyet: handleAdminDuyet, admin_qr: handleAdminQr,

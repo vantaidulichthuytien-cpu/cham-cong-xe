@@ -115,7 +115,7 @@
   // ---------- đăng ký ----------
   function showRegister(msg){
     show('<h1>🚌 Đăng ký lần đầu</h1><div class="card">' +
-      '<div>Nhập <b>Mã nhân viên</b> và <b>Số điện thoại</b> mà công ty đã đăng ký với nhà xe. Chỉ cần làm 1 lần trên điện thoại này.</div>' +
+      '<div>Nhập <b>Mã nhân viên</b> và <b>số điện thoại của bạn</b>. Chỉ cần làm 1 lần trên điện thoại này, những lần sau chỉ cần quét mã QR trên xe.</div>' +
       (msg ? '<div class="card bad" style="margin:12px 0 0"><b>' + esc(msg) + '</b></div>' : '') +
       '<label for="maNV">Mã nhân viên</label><input type="text" id="maNV" autocomplete="off" autocapitalize="characters">' +
       '<label for="phone">Số điện thoại</label><input type="tel" id="phone" autocomplete="tel" inputmode="tel">' +
@@ -179,30 +179,74 @@
     if (r.canSelfie && !already) bindSelfie();
   }
 
-  // ---------- selfie ----------
+  // ---------- selfie: tự chụp bằng camera trước, không cần bấm gì ----------
+  var SELFIE_DELAY = 2; // giây đếm ngược trước khi tự chụp
   function selfieBox(){
-    return '<div class="card warn" id="selfieBox"><div class="mid">📷 Vui lòng chụp 1 ảnh trong xe</div>' +
+    return '<div class="card warn" id="selfieBox">' +
+      '<div id="selfieAuto" class="hide"><div class="mid">📷 Nhìn vào màn hình, tự chụp sau <b id="selfieCd">' + SELFIE_DELAY + '</b> giây</div>' +
+      '<video id="selfieVid" playsinline muted autoplay style="width:100%;max-height:300px;object-fit:cover;border-radius:12px;background:#000;margin-top:10px;transform:scaleX(-1)"></video>' +
+      '<div class="note">Chụp cả khoang xe phía sau bạn càng tốt. Ảnh chỉ để nhà xe đối chiếu.</div></div>' +
+      '<div id="selfieManual"><div class="mid">📷 Vui lòng chụp 1 ảnh trong xe</div>' +
       '<div class="note">Chụp ảnh bên trong xe (không cần thấy mặt rõ). Ảnh chỉ để nhà xe đối chiếu.</div>' +
       '<label class="btn" for="selfie" id="selfieBtn">Chụp ảnh</label>' +
-      '<input type="file" id="selfie" accept="image/*" capture="user" class="hide"><div id="selfieMsg"></div></div>';
+      '<input type="file" id="selfie" accept="image/*" capture="user" class="hide"></div><div id="selfieMsg"></div></div>';
+  }
+  function sendSelfie(b64){
+    var msg = document.getElementById('selfieMsg');
+    msg.innerHTML = '<div class="card"><span class="spin"></span>Đang gửi ảnh...</div>';
+    return api({ action: 'selfie', deviceId: getDevice(), scanId: lastScanId, image: b64 }).then(function(r){
+      if (r.ok) document.getElementById('selfieBox').innerHTML = '<div class="mid">✅ Đã gửi ảnh. Cảm ơn bạn!</div>';
+      else msg.innerHTML = '<div class="card bad">' + esc(r.message || 'Không gửi được ảnh.') + '</div>';
+    }).catch(function(){
+      msg.innerHTML = '<div class="card bad">Không gửi được ảnh. Kiểm tra mạng rồi bấm gửi lại.</div><button type="button" id="selfieRetry">Gửi lại ảnh</button>';
+      document.getElementById('selfieRetry').onclick = function(){ sendSelfie(b64); };
+    });
   }
   function bindSelfie(){
     var inp = document.getElementById('selfie');
+    // cách dự phòng: mở app camera của máy (khi không bật được camera trong trang)
     inp.onchange = function(){
       if (!inp.files || !inp.files[0]) return;
-      var msg = document.getElementById('selfieMsg');
-      msg.innerHTML = '<div class="card"><span class="spin"></span>Đang gửi ảnh...</div>';
-      compress(inp.files[0]).then(function(b64){
-        return api({ action: 'selfie', deviceId: getDevice(), scanId: lastScanId, image: b64 });
-      }).then(function(r){
-        if (r.ok) document.getElementById('selfieBox').innerHTML = '<div class="mid">✅ Đã gửi ảnh. Cảm ơn bạn!</div>';
-        else msg.innerHTML = '<div class="card bad">' + esc(r.message || 'Không gửi được ảnh.') + '</div>';
-      }).catch(function(){
-        msg.innerHTML = '<div class="card bad">Không gửi được ảnh. Hãy kiểm tra mạng rồi bấm "Chụp ảnh" lại.</div>';
+      compress(inp.files[0]).then(sendSelfie).catch(function(){
+        document.getElementById('selfieMsg').innerHTML = '<div class="card bad">Không đọc được ảnh. Hãy bấm "Chụp ảnh" lại.</div>';
       });
     };
+    if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) return;
+    var vid = document.getElementById('selfieVid'), stream = null, done = false;
+    function stop(){ if (stream) stream.getTracks().forEach(function(t){ t.stop(); }); stream = null; }
+    function fallback(){ stop(); var a = document.getElementById('selfieAuto'), m = document.getElementById('selfieManual'); if (a) a.classList.add('hide'); if (m) m.classList.remove('hide'); }
+    function snap(){
+      if (done || !stream || !vid.videoWidth) return fallback();
+      done = true;
+      var s = Math.min(1, 720 / Math.max(vid.videoWidth, vid.videoHeight)), cv = document.createElement('canvas');
+      cv.width = Math.round(vid.videoWidth * s); cv.height = Math.round(vid.videoHeight * s);
+      cv.getContext('2d').drawImage(vid, 0, 0, cv.width, cv.height);
+      stop();
+      document.getElementById('selfieAuto').classList.add('hide');
+      sendSelfie(encodeCanvas(cv));
+    }
+    document.getElementById('selfieManual').classList.add('hide');
+    document.getElementById('selfieAuto').classList.remove('hide');
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false }).then(function(st){
+      stream = st; vid.srcObject = st;
+      var p = vid.play(); if (p && p.catch) p.catch(function(){});
+      var left = SELFIE_DELAY, cd = document.getElementById('selfieCd');
+      var t = setInterval(function(){
+        left--; if (cd) cd.textContent = Math.max(left, 0);
+        if (left <= 0) { clearInterval(t); setTimeout(snap, 150); }
+      }, 1000);
+    }).catch(fallback);
   }
-  // nén ảnh ≤ 300KB bằng canvas
+  // nén ảnh ≤ 300KB
+  function encodeCanvas(cv){
+    var q = 0.8, data = cv.toDataURL('image/jpeg', q);
+    while (data.length * 0.75 > 300 * 1024 && q > 0.3) { q -= 0.1; data = cv.toDataURL('image/jpeg', q); }
+    while (data.length * 0.75 > 300 * 1024 && cv.width > 300) { // vẫn lớn thì thu nhỏ thêm
+      var c2 = document.createElement('canvas'); c2.width = Math.round(cv.width * 0.8); c2.height = Math.round(cv.height * 0.8);
+      c2.getContext('2d').drawImage(cv, 0, 0, c2.width, c2.height); cv = c2; data = cv.toDataURL('image/jpeg', 0.6);
+    }
+    return data.split(',')[1];
+  }
   function compress(file){
     return new Promise(function(resolve, reject){
       var url = URL.createObjectURL(file), img = new Image();
@@ -211,13 +255,7 @@
         var cv = document.createElement('canvas'); cv.width = Math.round(w * s); cv.height = Math.round(h * s);
         cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
         URL.revokeObjectURL(url);
-        var q = 0.8, data = cv.toDataURL('image/jpeg', q);
-        while (data.length * 0.75 > 300 * 1024 && q > 0.3) { q -= 0.1; data = cv.toDataURL('image/jpeg', q); }
-        while (data.length * 0.75 > 300 * 1024 && cv.width > 300) { // vẫn lớn thì thu nhỏ thêm
-          var c2 = document.createElement('canvas'); c2.width = Math.round(cv.width * 0.8); c2.height = Math.round(cv.height * 0.8);
-          c2.getContext('2d').drawImage(cv, 0, 0, c2.width, c2.height); cv = c2; data = cv.toDataURL('image/jpeg', 0.6);
-        }
-        resolve(data.split(',')[1]);
+        resolve(encodeCanvas(cv));
       };
       img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error('img')); };
       img.src = url;
