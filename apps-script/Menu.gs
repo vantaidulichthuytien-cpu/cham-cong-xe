@@ -9,6 +9,7 @@ function onOpen() {
     .addItem('Tạo QR in decal', 'taoQrDecal')
     .addItem('Đổi mã xe', 'doiMaXe')
     .addSeparator()
+    .addItem('Kiểm tra hệ thống', 'hienKiemTraHeThong')
     .addItem('Kiểm tra lại hôm nay', 'kiemTraLaiHomNay')
     .addItem('Xuất báo cáo tháng', 'xuatBaoCaoThang')
     .addItem('Bật trigger tự động', 'batTriggerTuDong')
