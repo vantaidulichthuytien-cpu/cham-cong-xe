@@ -197,6 +197,7 @@ function readTable(name, lastN) {
   var vals = sh.getRange(first, 1, last - first + 1, heads.length).getValues();
   var out = [];
   for (var i = 0; i < vals.length; i++) {
+    if (String(vals[i][0]).trim() === '') continue; // bỏ dòng trống (vd ô tick FALSE ở dòng không có dữ liệu)
     var o = { _row: first + i };
     for (var j = 0; j < heads.length; j++) o[heads[j]] = vals[i][j];
     out.push(o);

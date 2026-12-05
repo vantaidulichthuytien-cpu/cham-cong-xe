@@ -12,11 +12,11 @@ function setupSheet() {
   seedSampleData(ss);
   setupBaoCaoSheets(ss);
 
-  // Xoá tab trống mặc định ("Sheet1" / "Trang tính1")
-  ['Sheet1', 'Trang tính1', 'Trang tính 1'].forEach(function (n) {
-    var s = ss.getSheetByName(n);
-    if (s && ss.getSheets().length > 1 && s.getLastRow() <= 1 && s.getLastColumn() <= 1 &&
-        s.getRange(1, 1).getValue() === '') ss.deleteSheet(s);
+  // Xoá tab trống mặc định ("Sheet1" / "Trang tính1"...): tab nào không thuộc hệ thống và hoàn toàn trống
+  var mine = Object.keys(HEADERS).concat(['NghiVan', 'BaoCaoThang']);
+  ss.getSheets().forEach(function (s) {
+    if (mine.indexOf(s.getName()) >= 0 || ss.getSheets().length <= 1) return;
+    if (s.getLastRow() === 0 && s.getLastColumn() === 0) ss.deleteSheet(s);
   });
 
   logNhatKy('CAI_DAT', 'Chạy setupSheet');
@@ -91,7 +91,7 @@ function formatSheets(ss) {
 
   // CauHinh
   var ch = ss.getSheetByName('CauHinh');
-  if (ch.getLastRow() < 2) {
+  if (isTableEmpty(ch)) {
     var rows = Object.keys(DEFAULT_CONFIG).map(function (k) { return [k, DEFAULT_CONFIG[k], CONFIG_DESC[k]]; });
     ch.getRange(2, 1, rows.length, 3).setValues(rows);
   }
@@ -102,16 +102,23 @@ function ensureRows(sh, n) {
   if (have < n) sh.insertRowsAfter(have, n - have);
 }
 
+/** Tab chưa có dòng dữ liệu nào? (xét cột A, vì ô tick/định dạng làm getLastRow sai) */
+function isTableEmpty(sh) {
+  var n = Math.min(sh.getMaxRows() - 1, 2000);
+  if (n < 1) return true;
+  return sh.getRange(2, 1, n, 1).getValues().every(function (r) { return String(r[0]).trim() === ''; });
+}
+
 function seedSampleData(ss) {
   var xe = ss.getSheetByName('Xe');
-  if (xe.getLastRow() < 2) {
+  if (isTableEmpty(xe)) {
     xe.getRange(2, 1, 2, 4).setValues([
       ['XE01', '51B-123.45', Utilities.getUuid().replace(/-/g, ''), 1],
       ['XE02', '60A-678.90', Utilities.getUuid().replace(/-/g, ''), 1]
     ]);
   }
   var lc = ss.getSheetByName('LichChuyen');
-  if (lc.getLastRow() < 2) {
+  if (isTableEmpty(lc)) {
     lc.getRange(2, 1, 4, 6).setValues([
       ['XE01', 'Biên Hòa – KCN Amata', 'Sáng', '05:30', '07:30', 'T2-T7'],
       ['XE01', 'KCN Amata – Biên Hòa', 'Chiều', '16:30', '18:30', 'T2-T7'],
@@ -120,7 +127,7 @@ function seedSampleData(ss) {
     ]);
   }
   var nv = ss.getSheetByName('NhanVien');
-  if (nv.getLastRow() < 2) {
+  if (isTableEmpty(nv)) {
     var names = ['Nguyễn Văn An', 'Trần Thị Bình', 'Lê Văn Cường', 'Phạm Thị Dung', 'Hoàng Văn Em',
                  'Võ Thị Phượng', 'Đặng Văn Giang', 'Bùi Thị Hoa', 'Đỗ Văn Inh', 'Ngô Thị Kim'];
     var rows = names.map(function (n, i) {
