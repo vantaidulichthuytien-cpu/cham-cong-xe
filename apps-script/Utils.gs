@@ -3,7 +3,7 @@
  */
 
 var TZ = 'Asia/Ho_Chi_Minh';
-var DEFAULT_WEB_URL = 'https://vantaidulichthuytien-cpu.github.io/cham-cong-xe/';
+var DEFAULT_WEB_URL = 'https://cham-cong-xe.vercel.app/';
 
 // Chỉ TESTS.gs được phép đổi 2 biến này.
 var SHEET_PREFIX = '';     // vd 'TEST_' → dùng các tab TEST_NhanVien...

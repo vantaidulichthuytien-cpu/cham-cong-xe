@@ -66,13 +66,13 @@ Tài xế không phải làm gì. Chi phí 0đ (Google Sheet + Apps Script + Git
 2. Mở **GitHub Desktop**. Chọn kho `cham-cong-xe`. Cột trái hiện các file đã đổi.
 3. Ô **Summary** gõ `cập nhật`, bấm **Commit to main**, rồi bấm **Push origin**.
 4. Chờ 1–2 phút. Địa chỉ trang chấm công là:
-   `https://vantaidulichthuytien-cpu.github.io/cham-cong-xe/`
+   `https://cham-cong-xe.vercel.app/`
    (Trang chỉ hoạt động khi có `?xe=...&k=...` trong địa chỉ, tức là khi quét từ QR.)
 5. Nếu địa chỉ GitHub của bạn khác, vào tab `CauHinh` trong Sheet, sửa ô **GiaTri** của dòng `UrlTrangWeb`.
 
 ## Bước 5. Thử GPS bằng Zalo trên vài máy
 
-Mở `https://vantaidulichthuytien-cpu.github.io/cham-cong-xe/test-gps.html`, tạo QR cho link này, quét bằng Zalo trên 3–5 điện thoại (iPhone và Android), bấm **Lấy vị trí**. Nếu máy nào báo lỗi, làm theo hướng dẫn hiện trên màn hình (bật quyền vị trí cho Zalo) hoặc dùng nút **Mở bằng Chrome/Safari**.
+Mở `https://cham-cong-xe.vercel.app/test-gps.html`, tạo QR cho link này, quét bằng Zalo trên 3–5 điện thoại (iPhone và Android), bấm **Lấy vị trí**. Nếu máy nào báo lỗi, làm theo hướng dẫn hiện trên màn hình (bật quyền vị trí cho Zalo) hoặc dùng nút **Mở bằng Chrome/Safari**.
 
 ## Bước 6. Nhập dữ liệu thật và in QR
 
