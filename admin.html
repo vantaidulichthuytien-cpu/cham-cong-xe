@@ -140,32 +140,6 @@
   .m.ok{background:var(--okbg);color:var(--ok)}.m.need{background:var(--amber);color:var(--deep)}.m.rej{background:var(--rejbg);color:var(--rej)}.m.none{color:#cdd9d7}.m.sw{box-shadow:inset 0 0 0 1.5px #2f6d9a}.m .xs{color:#1d5f8f;font-weight:800}.pill.SW{background:#dbeaf7;color:#1d5f8f}
   .cnt{display:block;font:600 12px var(--f-mono);border-radius:6px;padding:3px 0;margin:2px 3px}
   .cnt.ok{background:var(--okbg);color:var(--ok)}.cnt.need{background:var(--amber);color:var(--deep)}
-  /* bảng kiểu phiếu giấy Zeder */
-  .o{display:inline-block;width:13px;height:13px;border-radius:50%;border:1.5px solid #6b7480;background:#fff;vertical-align:middle;box-sizing:border-box}
-  .o.ok{background:#1b2530;border-color:#1b2530}.o.need{background:#f2b632;border-color:#b07d0c}.o.rej{background:#fff;border-color:#c0392b;box-shadow:inset 0 0 0 2.5px #f6c9c3}
-  .o.sw{outline:2px solid #2f6d9a;outline-offset:1px}
-  .ot{display:block;font:600 10px/12px var(--f-mono);color:var(--mut);margin-top:1px}
-  .xs{display:block;font:800 10px/11px var(--f-mono);color:#1d5f8f}
-  table.sheet.paper{font-size:13px}
-  table.sheet.paper thead th{background:#1f4d5a;color:#fff;min-width:30px;padding:6px 2px}
-  table.sheet.paper thead th .w{color:#b9d3d9}
-  table.sheet.paper thead th.we{background:#2d6474}table.sheet.paper thead th.today{box-shadow:inset 0 -3px 0 #f2b632;background:#1f4d5a}
-  table.sheet.paper thead .nm{background:#1f4d5a;color:#fff}
-  table.sheet.paper td{padding:2px 1px;min-width:30px}
-  table.sheet.paper td.c{min-width:30px}
-  table.sheet.paper .lu{width:30px;min-width:30px;font:700 12px var(--f-mono);color:#33414d}
-  table.sheet.paper thead .lu{color:#fff;font:600 11px var(--f-body)}
-  table.sheet.paper tr.band td{background:#e7ebed}table.sheet.paper tr.band td.nm{background:#dde3e6}
-  table.sheet.paper tr.band td.we{background:#dfe4e7}table.sheet.paper td.we{background:#f6f8f9}
-  table.sheet.paper tr.emp.last td{border-bottom:1px solid #c5cdd2}
-  table.sheet.paper .stt{flex:none;min-width:30px;height:30px;display:grid;place-items:center;font:700 13px var(--f-mono);color:#fff;background:#1f4d5a;border-radius:4px}
-  table.sheet.paper tr.grp td{background:#fff;font:800 15px var(--f-head);padding:12px 12px 8px;border-bottom:2px solid #1f4d5a;text-align:left}
-  table.sheet.paper tr.grp td .sub{font:500 12px var(--f-body)}
-  table.sheet.paper tr.foot td{background:#f1f4f2}table.sheet.paper tr.foot td.nm{background:#eef2ee}
-  table.sheet.paper tr.foot td.nm b{display:block;font-size:12.5px}table.sheet.paper tr.foot td.nm .sub{font-size:11px}
-  table.sheet.paper tr.foot.first td{border-top:2px solid #9aa8ad}
-  table.sheet.paper td.tot{min-width:52px;text-align:center}
-  .legend .o{margin-right:2px}.legend .xs{display:inline}
 
   /* ===== bảng thường & trạng thái ===== */
   .wrap{overflow-x:auto}
@@ -256,7 +230,6 @@
   @media(max-width:900px){.mechip{top:10px;right:12px;max-width:56%}.period{margin-top:30px}}
   @media(max-width:560px){.co{flex-direction:column;align-items:flex-start}.co .logo{flex-basis:auto;width:100%}}
   @media (prefers-reduced-motion:no-preference){.btn,.navbtn,.ctr{transition:background .15s,transform .15s}.btn:active{transform:translateY(1px)}}
-  @media print{@page{size:A4 landscape;margin:8mm}table.sheet.paper,table.sheet.paper *{-webkit-print-color-adjust:exact;print-color-adjust:exact}table.sheet.paper{font-size:10px}table.sheet.paper td,table.sheet.paper td.c{min-width:0}table.sheet.paper .o{width:10px;height:10px}table.sheet.paper .nm{position:static;min-width:150px}table.sheet.paper thead th{position:static}table.sheet.paper tr{break-inside:avoid}}
   @media print{.printhead{display:block;margin:0 0 10px}.printhead h1{font:800 18px var(--f-head);margin:0}.printhead span{color:#444;font-size:12px}.side,.board .modes,.tools,.chips,.demo,.no-print,#modal{display:none!important}.shell{display:block}.board{background:#fff;color:#000;padding:0}.board::after{display:none}.ctr{border-color:#999}.ctr .n{color:#000;text-shadow:none}.sheetwrap{max-height:none;overflow:visible}body{background:#fff}.panel{border:0;padding:0}}
 </style>
 </head>
@@ -747,79 +720,48 @@
     $('view').innerHTML = xeBar() + '<div class="daysum no-print">' + sum + '<span class="sub">Bấm vào một ô để xem chi tiết và duyệt.</span></div>' +
       '<div class="sheetwrap"><table class="sheet daytab"><thead><tr><th class="nm">Nhân viên</th><th>Điểm đón</th>' + cas.map(function(c){ return '<th>Ca ' + esc(c.toLowerCase()) + ' · giờ quét</th>'; }).join('') + '</tr></thead><tbody>' + body + '</tbody></table></div>';
   }
-  /** Một ô tròn kiểu phiếu giấy: tô kín = đã tính công, vàng = chờ duyệt, đỏ = từ chối, rỗng = không đi. */
-  function dot(ca, list, usual){
-    var s = caState(list);
-    if (s === 'none') return '<i class="o"></i>';
-    var l = list.slice().sort(function(a, b){ return a.thoiGian < b.thoiGian ? -1 : 1; }), tm = l[0].thoiGian.slice(11, 16);
-    var tip = ca + ' lúc ' + tm + ' · ' + l[0].maXe + ' · ' + (ST[l[0].trangThai] || [0, l[0].trangThai])[1] + (l[0].lyDo ? ' · ' + l[0].lyDo : '');
-    var sw = usual && list.some(function(r){ return r.maXe !== usual; });
-    return '<i class="o ' + s + (sw ? ' sw' : '') + '" title="' + esc(tip + (sw ? ' · ĐI XE KHÁC (xe thường đi: ' + usual + ')' : '')) + '"></i>' +
-      (state.showTime ? '<span class="ot">' + tm + '</span>' : '') + (sw ? '<span class="xs">›' + esc(xeShort(l[0].maXe)) + '</span>' : '');
-  }
-  /** Bảng chấm công theo tháng/tuần, giống phiếu giấy của Zeder: mỗi xe một khối, mỗi người 2 dòng S/C, mỗi ngày một ô tròn. */
   function renderSheet(rows){
     if (state.mode === 'day') return renderDay(rows);
     var days = dayList();
     if (!days) { $('view').innerHTML = tooLong(); return; }
-    var ca = $('fCa').value, idx = {}, trip = {}, todayKey = ymd(new Date());
-    rows.forEach(function(r){
-      var k = r.maNV + '|' + r.ngay + '|' + r.ca; (idx[k] = idx[k] || []).push(r);
-      if (r.tinhCong) { var t = r.maXe + '|' + r.ngay + '|' + r.ca; (trip[t] = trip[t] || {})[r.maNV] = 1; }
-    });
+    var ca = $('fCa').value, idx = {}, todayKey = ymd(new Date());
+    rows.forEach(function(r){ var k = r.maNV + '|' + r.ngay + '|' + r.ca; (idx[k] = idx[k] || []).push(r); });
     var list = sheetEmps(rows);
-    if (!list.length) { $('view').innerHTML = xeBar() + empty('Không có nhân viên nào khớp', 'Thử bỏ bớt bộ lọc ở phía trên.'); return; }
-    var cas = ca ? [ca] : ['Sáng', 'Chiều'], usual = usualXe(), info = {}, plate = {};
-    (state.dsNv || []).forEach(function(e){ info[e.maNV] = e; });
-    (state.dsXe || []).forEach(function(x){ plate[x.maXe] = x.bienSo; });
-    // chia nhân viên theo xe thường đi; trong mỗi xe xếp theo giờ đón
-    var fxe = $('fXe').value, groups = {}, order = [];
-    list.forEach(function(e){ var g = fxe || usual[e.maNV] || ''; if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(e); });
-    var known = (state.dsXe || []).map(function(x){ return x.maXe; });
-    order.sort(function(a, b){ var ia = known.indexOf(a), ib = known.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || (a < b ? -1 : 1); });
-    var nCol = days.length + 5;
-    var head = '<tr><th class="nm">STT · Họ và tên</th><th class="lu">Lượt</th>' + days.map(function(d){
-      var we = d.getDay() === 0, t = ymd(d) === todayKey;
-      return '<th class="' + (we ? 'we ' : '') + (t ? 'today' : '') + '"><span class="d">' + d.getDate() + '</span><span class="w">' + WD[d.getDay()] + '</span></th>';
+    if (!list.length) { $('view').innerHTML = empty('Không có nhân viên nào khớp', 'Thử bỏ bớt bộ lọc ở phía trên.'); return; }
+    var cas = ca ? [ca] : ['Sáng', 'Chiều'], colTot = {}, colNeed = {}, totals = [], usual = usualXe();
+    var out = list.map(function(e){
+      var tot = 0, need = 0, swc = 0;
+      var tds = days.map(function(d){
+        var key = ymd(d), cells = '', any = false, we = d.getDay() === 0 || d.getDay() === 6;
+        cas.forEach(function(c){
+          var l = idx[e.maNV + '|' + key + '|' + c] || [];
+          if (l.length) any = true;
+          l.forEach(function(r){ if (r.tinhCong) { tot++; colTot[key] = (colTot[key] || 0) + 1; } if (needs(r)) { need++; colNeed[key] = (colNeed[key] || 0) + 1; } });
+          if (l.length && l.some(function(r){ return usual[e.maNV] && r.maXe !== usual[e.maNV]; })) swc++;
+          cells += mark(c, l, usual[e.maNV]);
+        });
+        return '<td class="c' + (we ? ' we' : '') + (key === todayKey ? ' today' : '') + '" data-nv="' + esc(e.maNV) + '" data-day="' + key + '"' + (any ? '' : ' data-empty="1"') + '>' + cells + '</td>';
+      }).join('');
+      totals.push(tot);
+      return { e: e, tot: tot, need: need, tds: tds, swc: swc, usual: usual[e.maNV] || '' };
+    });
+    var max = Math.max.apply(null, totals.concat([1]));
+    var head = '<tr><th class="nm">Nhân viên</th>' + days.map(function(d){
+      var we = d.getDay() === 0 || d.getDay() === 6, t = ymd(d) === todayKey;
+      return '<th class="' + (we ? 'we ' : '') + (t ? 'today' : '') + '"><span class="d">' + p2(d.getDate()) + '</span><span class="w">' + WD[d.getDay()] + '</span></th>';
     }).join('') + '<th>Công</th><th>Duyệt</th><th title="Số buổi đi xe khác xe thường đi">Đổi xe</th></tr>';
-    function dayCls(d){ var k = ymd(d); return (d.getDay() === 0 ? ' we' : '') + (k === todayKey ? ' today' : ''); }
-    var body = order.map(function(g){
-      var emps = groups[g].slice().sort(function(a, b){ var ga = (info[a.maNV] || {}).gioDon || '99', gb = (info[b.maNV] || {}).gioDon || '99'; return ga < gb ? -1 : ga > gb ? 1 : (a.hoTen < b.hoTen ? -1 : 1); });
-      var title = g ? 'Số xe: ' + esc(plate[g] || g) + ' <span class="sub">(' + esc(g) + ')</span>' : 'Chưa xếp xe';
-      var out = '<tr class="grp"><td class="nm" colspan="2">' + title + ' <span class="sub">· ' + emps.length + ' người</span></td><td colspan="' + (nCol - 2) + '"></td></tr>';
-      emps.forEach(function(e, i){
-        var tot = 0, need = 0, swc = 0, u = usual[e.maNV], band = i % 2 ? ' band' : '';
-        var lines = cas.map(function(c){
-          return days.map(function(d){
-            var key = ymd(d), l = idx[e.maNV + '|' + key + '|' + c] || [];
-            l.forEach(function(r){ if (r.tinhCong) tot++; if (needs(r)) need++; });
-            if (l.length && u && l.some(function(r){ return r.maXe !== u; })) swc++;
-            return '<td class="c' + dayCls(d) + '" data-nv="' + esc(e.maNV) + '" data-day="' + key + '"' + (l.length ? '' : ' data-empty="1"') + '>' + dot(c, l, u) + '</td>';
-          }).join('');
-        });
-        var rs = ' rowspan="' + cas.length + '"';
-        cas.forEach(function(c, j){
-          out += '<tr class="emp' + band + (j === cas.length - 1 ? ' last' : '') + '">' +
-            (j === 0 ? '<td class="nm"' + rs + '><div class="who"><span class="stt">' + (i + 1) + '</span><div><b>' + esc(e.hoTen) + '</b><span class="sub">' + esc(e.maNV) + ((info[e.maNV] || {}).gioDon ? ' · đón ' + esc(info[e.maNV].gioDon) : '') + '</span></div></div></td>' : '') +
-            '<td class="lu">' + (c === 'Sáng' ? 'S' : 'C') + '</td>' + lines[j] +
-            (j === 0 ? '<td class="tot"' + rs + '><b>' + tot + '</b></td><td class="tot"' + rs + '>' + (need ? '<span class="pill SUS">' + need + '</span>' : '') + '</td><td class="tot"' + rs + '>' + (swc ? '<span class="pill SW">' + swc + '</span>' : '') + '</td>' : '') + '</tr>';
-        });
-      });
-      // dòng cuối mỗi xe: xác nhận chuyến (tô kín khi chuyến có người được tính công) + số người đi
-      if (g) cas.forEach(function(c, j){
-        var sum = 0;
-        out += '<tr class="foot' + (j === 0 ? ' first' : '') + '">' + (j === 0 ? '<td class="nm" rowspan="' + cas.length + '"><b>Xác nhận chuyến</b><span class="sub">Số = người được tính công</span></td>' : '') +
-          '<td class="lu">' + (c === 'Sáng' ? 'S' : 'C') + '</td>' + days.map(function(d){
-            var n = Object.keys(trip[g + '|' + ymd(d) + '|' + c] || {}).length; sum += n;
-            return '<td class="' + dayCls(d).trim() + '">' + (n ? '<i class="o ok" title="' + n + ' người"></i><span class="ot">' + n + '</span>' : '<i class="o"></i>') + '</td>';
-          }).join('') + '<td class="tot"><b>' + sum + '</b></td><td class="tot"></td><td class="tot"></td></tr>';
-      });
-      return out;
+    var body = out.map(function(o){
+      return '<tr class="' + (o.tot || o.need ? '' : 'zero') + '"><td class="nm"><div class="who">' + ava(o.e.hoTen, o.e.maNV) + '<div><b>' + esc(o.e.hoTen) + '</b><span class="sub">' + esc(o.e.maNV) + (o.e.congTy ? ' · ' + esc(o.e.congTy) : '') + (o.usual ? ' · hay đi ' + esc(o.usual) : '') + '</span></div></div></td>' + o.tds +
+        '<td class="tot"><b>' + o.tot + '</b><span class="bar"><i style="width:' + Math.round(o.tot / max * 100) + '%"></i></span></td><td class="tot">' + (o.need ? '<span class="pill SUS">' + o.need + '</span>' : '') + '</td><td class="tot">' + (o.swc ? '<span class="pill SW">' + o.swc + '</span>' : '') + '</td></tr>';
     }).join('');
+    var grand = Object.keys(colTot).reduce(function(s, k){ return s + colTot[k]; }, 0);
+    var foot = '<tr><td class="nm">Tổng mỗi ngày</td>' + days.map(function(d){ var k = ymd(d); return '<td>' + (colTot[k] || '') + '</td>'; }).join('') + '<td class="tot"><b>' + grand + '</b></td><td></td><td></td></tr>';
     $('view').innerHTML = xeBar() + '<div class="legend no-print">' +
-      '<div class="lg"><b class="lgt">Ô tròn</b><span><i class="o ok"></i> Tô kín: đã tính công</span><span><i class="o need"></i> Vàng: chờ duyệt</span><span><i class="o rej"></i> Đỏ: bị từ chối</span><span><i class="o"></i> Rỗng: không đi</span><span><i class="o ok sw"></i><span class="xs">›02</span> Đi nhờ xe số 02</span></div>' +
-      '<div class="lg"><span class="sub">Mỗi người có 2 dòng: S = chuyến sáng, C = chuyến chiều. Bấm vào một ô để xem chi tiết và duyệt.</span></div></div>' +
-      '<div class="sheetwrap"><table class="sheet paper' + (state.showTime ? ' tm' : '') + '"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>';
+      '<div class="lg"><b class="lgt">Chữ trong ô</b><span><span class="m none lgk">S</span> ca Sáng</span><span><span class="m none lgk">C</span> ca Chiều</span><span class="sub">Ô có cả hai chữ là đi cả sáng lẫn chiều.</span></div>' +
+      '<div class="lg"><b class="lgt">Màu ô</b><span><span class="m ok lgk">S</span> Xanh: đã tính công</span><span><span class="m need lgk">S</span> Vàng: chờ admin duyệt</span><span><span class="m rej lgk">S</span> Đỏ: bị từ chối, không tính công</span><span><span class="m none lgk">·</span> Chấm xám: hôm đó không đi</span></div>' +
+      '<div class="lg"><b class="lgt">Đi xe khác</b><span><span class="m ok sw lgk">S <span class="xs">›02</span></span> Ô có viền xanh và <b>›02</b>: hôm đó đi <b>xe số 02</b>, không phải xe thường đi của người này</span></div>' +
+      '<div class="lg"><span class="sub">Bấm vào một ô để xem chi tiết và duyệt.</span></div></div>' +
+      '<div class="sheetwrap"><table class="sheet' + (state.showTime ? ' tm' : '') + '"><thead>' + head + '</thead><tbody>' + body + '</tbody><tfoot>' + foot + '</tfoot></table></div>';
   }
 
   // ----- theo chuyến xe -----
@@ -1173,12 +1115,13 @@
   }
   function xe(v){ return String(v == null ? '' : v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function colL(n){ var s2 = ''; n++; while (n > 0) { var m = (n - 1) % 26; s2 = String.fromCharCode(65 + m) + s2; n = Math.floor((n - 1) / 26); } return s2; }
+  // 13-16 chấm xanh/vàng/đỏ/rỗng · 17-20 như trên nền xám · 21 đậm giữa nền xám · 22 đậm trái nền xám · 23 giữa nền xám
   // kiểu ô: 0 thường | 1 tiêu đề | 2 đầu cột | 3 đầu cột T7/CN | 4 chữ viền | 5 giữa viền | 6 đủ công (xanh) | 7 cần duyệt (vàng) | 8 từ chối (đỏ) | 9 đậm giữa | 10 cuối tuần | 11 ghi chú xám | 12 đậm trái
   var X_STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-    '<fonts count="5"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="15"/><color rgb="FF1F3BB8"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF6B7A76"/><name val="Calibri"/></font></fonts>' +
-    '<fills count="7"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F3BB8"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD7F0E3"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFE9A8"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF8D0CC"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEDEFEE"/></patternFill></fill></fills>' +
+    '<fonts count="9"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="15"/><color rgb="FF1F4D5A"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF6B7A76"/><name val="Calibri"/></font><font><b/><sz val="13"/><color rgb="FF1E9E5A"/><name val="Calibri"/></font><font><b/><sz val="13"/><color rgb="FFD99A0B"/><name val="Calibri"/></font><font><b/><sz val="12"/><color rgb="FFC0392B"/><name val="Calibri"/></font><font><sz val="12"/><color rgb="FF9AA5AB"/><name val="Calibri"/></font></fonts>' +
+    '<fills count="8"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F4D5A"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD7F0E3"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFE9A8"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF8D0CC"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEDEFEE"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE7EBED"/></patternFill></fill></fills>' +
     '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFBFC8C5"/></left><right style="thin"><color rgb="FFBFC8C5"/></right><top style="thin"><color rgb="FFBFC8C5"/></top><bottom style="thin"><color rgb="FFBFC8C5"/></bottom><diagonal/></border></borders>' +
-    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="13">' +
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="24">' +
     '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
     '<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
     '<xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
@@ -1191,7 +1134,7 @@
     '<xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
     '<xf numFmtId="0" fontId="0" fillId="6" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
     '<xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
-    '<xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>' +
+    '<xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="5" fillId="0" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="6" fillId="0" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="7" fillId="0" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="8" fillId="0" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="5" fillId="7" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="6" fillId="7" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="7" fillId="7" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="8" fillId="7" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="1" fillId="7" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="1" fillId="7" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="7" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
     '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
   function xCell(r, c, v, st){
     var ref = colL(c) + (r + 1);
@@ -1217,41 +1160,57 @@
     if ($('fSt').value) filt.push('Trạng thái: ' + (ST[$('fSt').value] || [0, $('fSt').value])[1]); if ($('fQ').value.trim()) filt.push('Tìm: ' + $('fQ').value.trim());
     var sheets = [];
     var usualX = usualXe();
-    /** Một bảng chấm công dạng lưới (nhân viên × ngày). perXe = true: bảng riêng của một xe. */
+    /** Bảng chấm công kiểu phiếu giấy: mỗi người 2 dòng S/C, mỗi ngày một chấm tròn. perXe = true: bảng riêng của một xe. */
     function gridSheet(name, ttl, rowsX, emps, perXe){
       var idx = {}; rowsX.forEach(function(r){ var k = r.maNV + '|' + r.ngay + '|' + r.ca; (idx[k] = idx[k] || []).push(r); });
-      var nd = days.length, HR = 3, out = [], merges = [], colTot = [], grand = 0, grandNeed = 0, tail = perXe ? 3 : 4, width = 4 + nd + tail;
-      var title = [[ttl + ' — ' + range, 1]]; while (title.length < width) title.push(['', 0]);
-      out.push({ cells: title, h: 26 }); merges.push('A1:' + colL(width - 1) + '1');
-      var sub = [['Tạo lúc ' + vnTime(ymd(new Date()) + ' ' + new Date().toTimeString().slice(0, 8)) + (filt.length ? ' · Lọc: ' + filt.join(', ') : '') + ' · S = ca Sáng, C = ca Chiều' + (perXe ? '' : ' · ›02 = đi xe khác xe thường đi (số xe)') + ' · Xanh: được tính công · Vàng: cần duyệt (dấu ?) · Đỏ: bị từ chối', 11]]; while (sub.length < width) sub.push(['', 0]);
-      out.push({ cells: sub }); merges.push('A2:' + colL(width - 1) + '2');
+      var nd = days.length, HR = 3, out = [], merges = [], LEAD = 4, tail = perXe ? 3 : 4, width = LEAD + nd + tail, nc = cas.length;
+      var dayTot = {}; cas.forEach(function(c){ dayTot[c] = []; });
+      function fullRow(v, st){ var r = [[v, st]]; while (r.length < width) r.push(['', 0]); return r; }
+      out.push({ cells: fullRow(ttl + ' — ' + range, 1), h: 26 }); merges.push('A1:' + colL(width - 1) + '1');
+      out.push({ cells: fullRow('Tạo lúc ' + vnTime(ymd(new Date()) + ' ' + new Date().toTimeString().slice(0, 8)) + (filt.length ? ' · Lọc: ' + filt.join(', ') : '') + ' · S = chuyến sáng, C = chuyến chiều · ● xanh: đã tính công · ● vàng: chờ duyệt · ✗ đỏ: bị từ chối · ○ không đi' + (perXe ? '' : ' · ›02 = đi nhờ xe số 02'), 11) }); merges.push('A2:' + colL(width - 1) + '2');
       out.push({ cells: [['', 0]] });
-      var head = [['STT', 2], ['Mã NV', 2], ['Họ tên', 2], ['Công ty', 2]];
-      days.forEach(function(d){ var we = d.getDay() === 0 || d.getDay() === 6; head.push([p2(d.getDate()) + '\n' + WD[d.getDay()], we ? 3 : 2]); });
-      head.push(['Số công', 2], ['Cần duyệt', 2]); head.push(perXe ? ['Điểm đón', 2] : ['Xe thường đi', 2]); if (!perXe) head.push(['Số buổi đi xe khác', 2]);
-      out.push({ cells: head, h: 34 });
+      var head = [['STT', 2], ['Mã NV', 2], ['Họ và tên', 2], ['Lượt', 2]];
+      days.forEach(function(d){ head.push([d.getDate() + '\n' + WD[d.getDay()], d.getDay() === 0 ? 3 : 2]); });
+      head.push(['Số công', 2], ['Cần duyệt', 2]); head.push(perXe ? ['Điểm đón', 2] : ['Xe thường đi', 2]); if (!perXe) head.push(['Đổi xe', 2]);
+      out.push({ cells: head, h: 32 });
+      var info = {}; (state.dsNv || []).forEach(function(v){ info[v.maNV] = v; });
       emps.forEach(function(e, i){
-        var tot = 0, need = 0, swc = 0, cells = [[i + 1, 5], [e.maNV, 4], [e.hoTen, 12], [e.congTy || '', 4]];
-        days.forEach(function(d, di){
-          var key = ymd(d), txt = [], st = '', we = d.getDay() === 0 || d.getDay() === 6;
-          cas.forEach(function(c){
-            var l = (idx[e.maNV + '|' + key + '|' + c] || []).slice().sort(function(a, b){ return a.thoiGian < b.thoiGian ? -1 : 1; });
-            if (!l.length) return;
-            var s1 = caState(l), mk = c === 'Sáng' ? 'S' : 'C';
-            l.forEach(function(r){ if (r.tinhCong) { tot++; colTot[di] = (colTot[di] || 0) + 1; } if (needs(r)) { need++; } });
+        var band = i % 2 === 1, tot = 0, need = 0, swc = 0, r0 = out.length, lines = [];
+        cas.forEach(function(c, j){
+          var cells = j === 0 ? [[i + 1, band ? 21 : 9], [e.maNV, band ? 23 : 5], [e.hoTen, band ? 22 : 12]] : [['', band ? 21 : 9], ['', band ? 23 : 5], ['', band ? 22 : 12]];
+          cells.push([c === 'Sáng' ? 'S' : 'C', band ? 21 : 9]);
+          days.forEach(function(d, di){
+            var l = (idx[e.maNV + '|' + ymd(d) + '|' + c] || []).slice().sort(function(a, b){ return a.thoiGian < b.thoiGian ? -1 : 1; });
+            var base = band ? 17 : 13;
+            if (!l.length) { cells.push(['○', base + 3]); return; }
+            var s1 = caState(l);
+            l.forEach(function(r){ if (r.tinhCong) { tot++; dayTot[c][di] = (dayTot[c][di] || 0) + 1; } if (needs(r)) need++; });
             var swx = !perXe && usualX[e.maNV] && l.some(function(r){ return r.maXe !== usualX[e.maNV]; }); if (swx) swc++;
-            txt.push(mk + (s1 === 'need' ? '?' : s1 === 'rej' ? '✗' : '') + (state.showTime ? ' ' + l[0].thoiGian.slice(11, 16) : '') + (swx ? ' ›' + xeShort(l[0].maXe) : ''));
-            if (s1 === 'need' || st === 'need') st = 'need'; else if (s1 === 'ok' || st === 'ok') st = 'ok'; else st = 'rej';
+            var sym = s1 === 'rej' ? '✗' : '●';
+            cells.push([sym + (state.showTime ? ' ' + l[0].thoiGian.slice(11, 16) : '') + (swx ? '›' + xeShort(l[0].maXe) : ''), base + (s1 === 'ok' ? 0 : s1 === 'need' ? 1 : 2)]);
           });
-          cells.push([txt.join(state.showTime ? '\n' : ' '), st === 'ok' ? 6 : st === 'need' ? 7 : st === 'rej' ? 8 : (we ? 10 : 5)]);
+          lines.push(cells);
         });
-        grand += tot; grandNeed += need; cells.push([tot, 9], [need || '', need ? 7 : 5]);
-        if (perXe) cells.push([(state.dsNv.filter(function(v){ return v.maNV === e.maNV; })[0] || {}).diemDon || '', 4]); else cells.push([usualX[e.maNV] || '', 5], [swc || '', swc ? 7 : 5]);
-        out.push({ cells: cells, h: state.showTime ? 32 : 20 });
+        var tc = band ? 21 : 9, tn = band ? 23 : 5;
+        lines[0].push([tot, tc], [need || '', need ? 7 : tn]);
+        if (perXe) lines[0].push([(info[e.maNV] || {}).diemDon || '', band ? 23 : 4]); else lines[0].push([usualX[e.maNV] || '', tn], [swc || '', swc ? 7 : tn]);
+        for (var j = 1; j < lines.length; j++) for (var k = 0; k < tail; k++) lines[j].push(['', k === 0 ? tc : tn]);
+        lines.forEach(function(cells){ out.push({ cells: cells, h: state.showTime ? 22 : 19 }); });
+        if (nc > 1) {
+          [0, 1, 2].forEach(function(c){ merges.push(colL(c) + (r0 + 1) + ':' + colL(c) + (r0 + nc)); });
+          for (var k = 0; k < tail; k++) { var cl = colL(LEAD + nd + k); merges.push(cl + (r0 + 1) + ':' + cl + (r0 + nc)); }
+        }
       });
-      var foot = [['', 9], ['', 9], ['Tổng mỗi ngày', 12], ['', 9]]; days.forEach(function(d, di){ foot.push([colTot[di] || '', 9]); }); foot.push([grand, 9], [grandNeed || '', 9], ['', 9]); if (!perXe) foot.push(['', 9]);
-      out.push({ cells: foot, h: 22 });
-      return { name: name, xml: xSheet(out, { cols: [5, 9, 24, 22].concat(days.map(function(){ return state.showTime ? 11 : 6.5; }), perXe ? [9, 10, 26] : [9, 10, 13, 12]), freeze: [4, HR + 1], merges: merges, filter: null }) };
+      // dòng cuối: xác nhận chuyến = số người được tính công mỗi chuyến
+      var r1 = out.length;
+      cas.forEach(function(c, j){
+        var cells = [[j === 0 ? 'Xác nhận chuyến (số người)' : '', 12], ['', 12], ['', 12], [c === 'Sáng' ? 'S' : 'C', 9]], sum = 0;
+        days.forEach(function(d, di){ var n = dayTot[c][di] || 0; sum += n; cells.push([n || '', n ? 6 : 5]); });
+        cells.push([sum, 9]); for (var k = 1; k < tail; k++) cells.push(['', 9]);
+        out.push({ cells: cells, h: 20 });
+      });
+      if (nc > 1) merges.push('A' + (r1 + 1) + ':C' + (r1 + nc));
+      return { name: name, xml: xSheet(out, { cols: [5, 8, 26, 6].concat(days.map(function(){ return state.showTime ? 9 : 4.3; }), perXe ? [8, 9, 30] : [8, 9, 11, 8]), freeze: [LEAD, HR + 1], merges: merges, filter: null }) };
     }
     if (days) {
       sheets.push(gridSheet('Bảng chấm công', 'BẢNG CHẤM CÔNG XE', rows, sheetEmps(rows), false));
