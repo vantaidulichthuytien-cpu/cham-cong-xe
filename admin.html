@@ -140,6 +140,32 @@
   .m.ok{background:var(--okbg);color:var(--ok)}.m.need{background:var(--amber);color:var(--deep)}.m.rej{background:var(--rejbg);color:var(--rej)}.m.none{color:#cdd9d7}.m.sw{box-shadow:inset 0 0 0 1.5px #2f6d9a}.m .xs{color:#1d5f8f;font-weight:800}.pill.SW{background:#dbeaf7;color:#1d5f8f}
   .cnt{display:block;font:600 12px var(--f-mono);border-radius:6px;padding:3px 0;margin:2px 3px}
   .cnt.ok{background:var(--okbg);color:var(--ok)}.cnt.need{background:var(--amber);color:var(--deep)}
+  /* bảng kiểu phiếu giấy Zeder */
+  .o{display:inline-block;width:13px;height:13px;border-radius:50%;border:1.5px solid #6b7480;background:#fff;vertical-align:middle;box-sizing:border-box}
+  .o.ok{background:#1b2530;border-color:#1b2530}.o.need{background:#f2b632;border-color:#b07d0c}.o.rej{background:#fff;border-color:#c0392b;box-shadow:inset 0 0 0 2.5px #f6c9c3}
+  .o.sw{outline:2px solid #2f6d9a;outline-offset:1px}
+  .ot{display:block;font:600 10px/12px var(--f-mono);color:var(--mut);margin-top:1px}
+  .xs{display:block;font:800 10px/11px var(--f-mono);color:#1d5f8f}
+  table.sheet.paper{font-size:13px}
+  table.sheet.paper thead th{background:#1f4d5a;color:#fff;min-width:30px;padding:6px 2px}
+  table.sheet.paper thead th .w{color:#b9d3d9}
+  table.sheet.paper thead th.we{background:#2d6474}table.sheet.paper thead th.today{box-shadow:inset 0 -3px 0 #f2b632;background:#1f4d5a}
+  table.sheet.paper thead .nm{background:#1f4d5a;color:#fff}
+  table.sheet.paper td{padding:2px 1px;min-width:30px}
+  table.sheet.paper td.c{min-width:30px}
+  table.sheet.paper .lu{width:30px;min-width:30px;font:700 12px var(--f-mono);color:#33414d}
+  table.sheet.paper thead .lu{color:#fff;font:600 11px var(--f-body)}
+  table.sheet.paper tr.band td{background:#e7ebed}table.sheet.paper tr.band td.nm{background:#dde3e6}
+  table.sheet.paper tr.band td.we{background:#dfe4e7}table.sheet.paper td.we{background:#f6f8f9}
+  table.sheet.paper tr.emp.last td{border-bottom:1px solid #c5cdd2}
+  table.sheet.paper .stt{flex:none;min-width:30px;height:30px;display:grid;place-items:center;font:700 13px var(--f-mono);color:#fff;background:#1f4d5a;border-radius:4px}
+  table.sheet.paper tr.grp td{background:#fff;font:800 15px var(--f-head);padding:12px 12px 8px;border-bottom:2px solid #1f4d5a;text-align:left}
+  table.sheet.paper tr.grp td .sub{font:500 12px var(--f-body)}
+  table.sheet.paper tr.foot td{background:#f1f4f2}table.sheet.paper tr.foot td.nm{background:#eef2ee}
+  table.sheet.paper tr.foot td.nm b{display:block;font-size:12.5px}table.sheet.paper tr.foot td.nm .sub{font-size:11px}
+  table.sheet.paper tr.foot.first td{border-top:2px solid #9aa8ad}
+  table.sheet.paper td.tot{min-width:52px;text-align:center}
+  .legend .o{margin-right:2px}.legend .xs{display:inline}
 
   /* ===== bảng thường & trạng thái ===== */
   .wrap{overflow-x:auto}
@@ -230,6 +256,7 @@
   @media(max-width:900px){.mechip{top:10px;right:12px;max-width:56%}.period{margin-top:30px}}
   @media(max-width:560px){.co{flex-direction:column;align-items:flex-start}.co .logo{flex-basis:auto;width:100%}}
   @media (prefers-reduced-motion:no-preference){.btn,.navbtn,.ctr{transition:background .15s,transform .15s}.btn:active{transform:translateY(1px)}}
+  @media print{@page{size:A4 landscape;margin:8mm}table.sheet.paper,table.sheet.paper *{-webkit-print-color-adjust:exact;print-color-adjust:exact}table.sheet.paper{font-size:10px}table.sheet.paper td,table.sheet.paper td.c{min-width:0}table.sheet.paper .o{width:10px;height:10px}table.sheet.paper .nm{position:static;min-width:150px}table.sheet.paper thead th{position:static}table.sheet.paper tr{break-inside:avoid}}
   @media print{.printhead{display:block;margin:0 0 10px}.printhead h1{font:800 18px var(--f-head);margin:0}.printhead span{color:#444;font-size:12px}.side,.board .modes,.tools,.chips,.demo,.no-print,#modal{display:none!important}.shell{display:block}.board{background:#fff;color:#000;padding:0}.board::after{display:none}.ctr{border-color:#999}.ctr .n{color:#000;text-shadow:none}.sheetwrap{max-height:none;overflow:visible}body{background:#fff}.panel{border:0;padding:0}}
 </style>
 </head>
@@ -720,48 +747,79 @@
     $('view').innerHTML = xeBar() + '<div class="daysum no-print">' + sum + '<span class="sub">Bấm vào một ô để xem chi tiết và duyệt.</span></div>' +
       '<div class="sheetwrap"><table class="sheet daytab"><thead><tr><th class="nm">Nhân viên</th><th>Điểm đón</th>' + cas.map(function(c){ return '<th>Ca ' + esc(c.toLowerCase()) + ' · giờ quét</th>'; }).join('') + '</tr></thead><tbody>' + body + '</tbody></table></div>';
   }
+  /** Một ô tròn kiểu phiếu giấy: tô kín = đã tính công, vàng = chờ duyệt, đỏ = từ chối, rỗng = không đi. */
+  function dot(ca, list, usual){
+    var s = caState(list);
+    if (s === 'none') return '<i class="o"></i>';
+    var l = list.slice().sort(function(a, b){ return a.thoiGian < b.thoiGian ? -1 : 1; }), tm = l[0].thoiGian.slice(11, 16);
+    var tip = ca + ' lúc ' + tm + ' · ' + l[0].maXe + ' · ' + (ST[l[0].trangThai] || [0, l[0].trangThai])[1] + (l[0].lyDo ? ' · ' + l[0].lyDo : '');
+    var sw = usual && list.some(function(r){ return r.maXe !== usual; });
+    return '<i class="o ' + s + (sw ? ' sw' : '') + '" title="' + esc(tip + (sw ? ' · ĐI XE KHÁC (xe thường đi: ' + usual + ')' : '')) + '"></i>' +
+      (state.showTime ? '<span class="ot">' + tm + '</span>' : '') + (sw ? '<span class="xs">›' + esc(xeShort(l[0].maXe)) + '</span>' : '');
+  }
+  /** Bảng chấm công theo tháng/tuần, giống phiếu giấy của Zeder: mỗi xe một khối, mỗi người 2 dòng S/C, mỗi ngày một ô tròn. */
   function renderSheet(rows){
     if (state.mode === 'day') return renderDay(rows);
     var days = dayList();
     if (!days) { $('view').innerHTML = tooLong(); return; }
-    var ca = $('fCa').value, idx = {}, todayKey = ymd(new Date());
-    rows.forEach(function(r){ var k = r.maNV + '|' + r.ngay + '|' + r.ca; (idx[k] = idx[k] || []).push(r); });
-    var list = sheetEmps(rows);
-    if (!list.length) { $('view').innerHTML = empty('Không có nhân viên nào khớp', 'Thử bỏ bớt bộ lọc ở phía trên.'); return; }
-    var cas = ca ? [ca] : ['Sáng', 'Chiều'], colTot = {}, colNeed = {}, totals = [], usual = usualXe();
-    var out = list.map(function(e){
-      var tot = 0, need = 0, swc = 0;
-      var tds = days.map(function(d){
-        var key = ymd(d), cells = '', any = false, we = d.getDay() === 0 || d.getDay() === 6;
-        cas.forEach(function(c){
-          var l = idx[e.maNV + '|' + key + '|' + c] || [];
-          if (l.length) any = true;
-          l.forEach(function(r){ if (r.tinhCong) { tot++; colTot[key] = (colTot[key] || 0) + 1; } if (needs(r)) { need++; colNeed[key] = (colNeed[key] || 0) + 1; } });
-          if (l.length && l.some(function(r){ return usual[e.maNV] && r.maXe !== usual[e.maNV]; })) swc++;
-          cells += mark(c, l, usual[e.maNV]);
-        });
-        return '<td class="c' + (we ? ' we' : '') + (key === todayKey ? ' today' : '') + '" data-nv="' + esc(e.maNV) + '" data-day="' + key + '"' + (any ? '' : ' data-empty="1"') + '>' + cells + '</td>';
-      }).join('');
-      totals.push(tot);
-      return { e: e, tot: tot, need: need, tds: tds, swc: swc, usual: usual[e.maNV] || '' };
+    var ca = $('fCa').value, idx = {}, trip = {}, todayKey = ymd(new Date());
+    rows.forEach(function(r){
+      var k = r.maNV + '|' + r.ngay + '|' + r.ca; (idx[k] = idx[k] || []).push(r);
+      if (r.tinhCong) { var t = r.maXe + '|' + r.ngay + '|' + r.ca; (trip[t] = trip[t] || {})[r.maNV] = 1; }
     });
-    var max = Math.max.apply(null, totals.concat([1]));
-    var head = '<tr><th class="nm">Nhân viên</th>' + days.map(function(d){
-      var we = d.getDay() === 0 || d.getDay() === 6, t = ymd(d) === todayKey;
-      return '<th class="' + (we ? 'we ' : '') + (t ? 'today' : '') + '"><span class="d">' + p2(d.getDate()) + '</span><span class="w">' + WD[d.getDay()] + '</span></th>';
+    var list = sheetEmps(rows);
+    if (!list.length) { $('view').innerHTML = xeBar() + empty('Không có nhân viên nào khớp', 'Thử bỏ bớt bộ lọc ở phía trên.'); return; }
+    var cas = ca ? [ca] : ['Sáng', 'Chiều'], usual = usualXe(), info = {}, plate = {};
+    (state.dsNv || []).forEach(function(e){ info[e.maNV] = e; });
+    (state.dsXe || []).forEach(function(x){ plate[x.maXe] = x.bienSo; });
+    // chia nhân viên theo xe thường đi; trong mỗi xe xếp theo giờ đón
+    var fxe = $('fXe').value, groups = {}, order = [];
+    list.forEach(function(e){ var g = fxe || usual[e.maNV] || ''; if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(e); });
+    var known = (state.dsXe || []).map(function(x){ return x.maXe; });
+    order.sort(function(a, b){ var ia = known.indexOf(a), ib = known.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || (a < b ? -1 : 1); });
+    var nCol = days.length + 5;
+    var head = '<tr><th class="nm">STT · Họ và tên</th><th class="lu">Lượt</th>' + days.map(function(d){
+      var we = d.getDay() === 0, t = ymd(d) === todayKey;
+      return '<th class="' + (we ? 'we ' : '') + (t ? 'today' : '') + '"><span class="d">' + d.getDate() + '</span><span class="w">' + WD[d.getDay()] + '</span></th>';
     }).join('') + '<th>Công</th><th>Duyệt</th><th title="Số buổi đi xe khác xe thường đi">Đổi xe</th></tr>';
-    var body = out.map(function(o){
-      return '<tr class="' + (o.tot || o.need ? '' : 'zero') + '"><td class="nm"><div class="who">' + ava(o.e.hoTen, o.e.maNV) + '<div><b>' + esc(o.e.hoTen) + '</b><span class="sub">' + esc(o.e.maNV) + (o.e.congTy ? ' · ' + esc(o.e.congTy) : '') + (o.usual ? ' · hay đi ' + esc(o.usual) : '') + '</span></div></div></td>' + o.tds +
-        '<td class="tot"><b>' + o.tot + '</b><span class="bar"><i style="width:' + Math.round(o.tot / max * 100) + '%"></i></span></td><td class="tot">' + (o.need ? '<span class="pill SUS">' + o.need + '</span>' : '') + '</td><td class="tot">' + (o.swc ? '<span class="pill SW">' + o.swc + '</span>' : '') + '</td></tr>';
+    function dayCls(d){ var k = ymd(d); return (d.getDay() === 0 ? ' we' : '') + (k === todayKey ? ' today' : ''); }
+    var body = order.map(function(g){
+      var emps = groups[g].slice().sort(function(a, b){ var ga = (info[a.maNV] || {}).gioDon || '99', gb = (info[b.maNV] || {}).gioDon || '99'; return ga < gb ? -1 : ga > gb ? 1 : (a.hoTen < b.hoTen ? -1 : 1); });
+      var title = g ? 'Số xe: ' + esc(plate[g] || g) + ' <span class="sub">(' + esc(g) + ')</span>' : 'Chưa xếp xe';
+      var out = '<tr class="grp"><td class="nm" colspan="2">' + title + ' <span class="sub">· ' + emps.length + ' người</span></td><td colspan="' + (nCol - 2) + '"></td></tr>';
+      emps.forEach(function(e, i){
+        var tot = 0, need = 0, swc = 0, u = usual[e.maNV], band = i % 2 ? ' band' : '';
+        var lines = cas.map(function(c){
+          return days.map(function(d){
+            var key = ymd(d), l = idx[e.maNV + '|' + key + '|' + c] || [];
+            l.forEach(function(r){ if (r.tinhCong) tot++; if (needs(r)) need++; });
+            if (l.length && u && l.some(function(r){ return r.maXe !== u; })) swc++;
+            return '<td class="c' + dayCls(d) + '" data-nv="' + esc(e.maNV) + '" data-day="' + key + '"' + (l.length ? '' : ' data-empty="1"') + '>' + dot(c, l, u) + '</td>';
+          }).join('');
+        });
+        var rs = ' rowspan="' + cas.length + '"';
+        cas.forEach(function(c, j){
+          out += '<tr class="emp' + band + (j === cas.length - 1 ? ' last' : '') + '">' +
+            (j === 0 ? '<td class="nm"' + rs + '><div class="who"><span class="stt">' + (i + 1) + '</span><div><b>' + esc(e.hoTen) + '</b><span class="sub">' + esc(e.maNV) + ((info[e.maNV] || {}).gioDon ? ' · đón ' + esc(info[e.maNV].gioDon) : '') + '</span></div></div></td>' : '') +
+            '<td class="lu">' + (c === 'Sáng' ? 'S' : 'C') + '</td>' + lines[j] +
+            (j === 0 ? '<td class="tot"' + rs + '><b>' + tot + '</b></td><td class="tot"' + rs + '>' + (need ? '<span class="pill SUS">' + need + '</span>' : '') + '</td><td class="tot"' + rs + '>' + (swc ? '<span class="pill SW">' + swc + '</span>' : '') + '</td>' : '') + '</tr>';
+        });
+      });
+      // dòng cuối mỗi xe: xác nhận chuyến (tô kín khi chuyến có người được tính công) + số người đi
+      if (g) cas.forEach(function(c, j){
+        var sum = 0;
+        out += '<tr class="foot' + (j === 0 ? ' first' : '') + '">' + (j === 0 ? '<td class="nm" rowspan="' + cas.length + '"><b>Xác nhận chuyến</b><span class="sub">Số = người được tính công</span></td>' : '') +
+          '<td class="lu">' + (c === 'Sáng' ? 'S' : 'C') + '</td>' + days.map(function(d){
+            var n = Object.keys(trip[g + '|' + ymd(d) + '|' + c] || {}).length; sum += n;
+            return '<td class="' + dayCls(d).trim() + '">' + (n ? '<i class="o ok" title="' + n + ' người"></i><span class="ot">' + n + '</span>' : '<i class="o"></i>') + '</td>';
+          }).join('') + '<td class="tot"><b>' + sum + '</b></td><td class="tot"></td><td class="tot"></td></tr>';
+      });
+      return out;
     }).join('');
-    var grand = Object.keys(colTot).reduce(function(s, k){ return s + colTot[k]; }, 0);
-    var foot = '<tr><td class="nm">Tổng mỗi ngày</td>' + days.map(function(d){ var k = ymd(d); return '<td>' + (colTot[k] || '') + '</td>'; }).join('') + '<td class="tot"><b>' + grand + '</b></td><td></td><td></td></tr>';
     $('view').innerHTML = xeBar() + '<div class="legend no-print">' +
-      '<div class="lg"><b class="lgt">Chữ trong ô</b><span><span class="m none lgk">S</span> ca Sáng</span><span><span class="m none lgk">C</span> ca Chiều</span><span class="sub">Ô có cả hai chữ là đi cả sáng lẫn chiều.</span></div>' +
-      '<div class="lg"><b class="lgt">Màu ô</b><span><span class="m ok lgk">S</span> Xanh: đã tính công</span><span><span class="m need lgk">S</span> Vàng: chờ admin duyệt</span><span><span class="m rej lgk">S</span> Đỏ: bị từ chối, không tính công</span><span><span class="m none lgk">·</span> Chấm xám: hôm đó không đi</span></div>' +
-      '<div class="lg"><b class="lgt">Đi xe khác</b><span><span class="m ok sw lgk">S <span class="xs">›02</span></span> Ô có viền xanh và <b>›02</b>: hôm đó đi <b>xe số 02</b>, không phải xe thường đi của người này</span></div>' +
-      '<div class="lg"><span class="sub">Bấm vào một ô để xem chi tiết và duyệt.</span></div></div>' +
-      '<div class="sheetwrap"><table class="sheet' + (state.showTime ? ' tm' : '') + '"><thead>' + head + '</thead><tbody>' + body + '</tbody><tfoot>' + foot + '</tfoot></table></div>';
+      '<div class="lg"><b class="lgt">Ô tròn</b><span><i class="o ok"></i> Tô kín: đã tính công</span><span><i class="o need"></i> Vàng: chờ duyệt</span><span><i class="o rej"></i> Đỏ: bị từ chối</span><span><i class="o"></i> Rỗng: không đi</span><span><i class="o ok sw"></i><span class="xs">›02</span> Đi nhờ xe số 02</span></div>' +
+      '<div class="lg"><span class="sub">Mỗi người có 2 dòng: S = chuyến sáng, C = chuyến chiều. Bấm vào một ô để xem chi tiết và duyệt.</span></div></div>' +
+      '<div class="sheetwrap"><table class="sheet paper' + (state.showTime ? ' tm' : '') + '"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>';
   }
 
   // ----- theo chuyến xe -----
